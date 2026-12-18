@@ -9,5 +9,5 @@ package Interfaces;
  * @author jesvid
  */
 public interface Colision {
-    public void Colicionar(Posicion pos);
+    public boolean Colicionar(Posicion pos);
 }
