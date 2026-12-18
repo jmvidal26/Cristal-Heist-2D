@@ -9,5 +9,6 @@ package Interfaces;
  * @author jesvid
  */
 public interface Personaje {
-    
+    public void ataque();
+    public void recibirDano(int dano);
 }

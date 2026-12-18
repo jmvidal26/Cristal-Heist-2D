@@ -9,5 +9,5 @@ package Interfaces;
  * @author jesvid
  */
 public interface Movimiento {
-    
+    public void Mover(Posicion pos);
 }

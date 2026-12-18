@@ -9,5 +9,5 @@ package Interfaces;
  * @author jesvid
  */
 public interface Controlable {
-    
+    public void Teclado();
 }
