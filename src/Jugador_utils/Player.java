@@ -59,7 +59,11 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
         pantalla.requestFocusInWindow();
     }
 
-    
+    @Override
+    public void RecibirDano(int cantidad) {
+        if (invisible) return;
+        HP -= cantidad;
+    }
 
 
 
