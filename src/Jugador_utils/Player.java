@@ -46,8 +46,6 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
         }
         return false;
     }
-    
-
     @Override
     public void Mover(Posicion pos) {
         if (Colision(pos)) return;
@@ -61,7 +59,7 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
         pantalla.requestFocusInWindow();
     }
 
-
+    
 
 
 
