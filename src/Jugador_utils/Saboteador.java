@@ -1,54 +1,43 @@
 package Jugador_utils;
-import Interfaces.*;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
-import javax.swing.Timer;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
+ * Heroe agil que coloca trampas en el mapa. Como maximo puede tener tres
+ * trampas colocadas.
  *
  * @author jesvid
  */
+public class Saboteador extends Player {
 
-public class Saboteador extends Player{
+    private final List<Trampa> trampasColocadas;
+    private final int maxTrampas;
+
     public Saboteador() {
-        super();
-    }
-    
-    @Override
-    public void Disparar() {
-        
-    }
-
-    @Override
-    public void habilidad(){
-        if (cooldownAux == 0) {
-                cooldownAux = System.currentTimeMillis();
-                Trampa t = new Trampa();
-                t.setPosicion(this.posicion);
-            }
-
-            if (System.currentTimeMillis() - cooldownAux >= cooldown) {
-                cooldownAux = 0;
-            }
+        super(10, 90, new Posicion(1, 1));
+        this.tipo = "Saboteador";
+        this.cooldown = 5000L;
+        this.trampasColocadas = new ArrayList<>();
+        this.maxTrampas = 3;
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        if (incapacitado) return;
-
-        switch (e.getKeyCode()) {
-            case KeyEvent.VK_W -> Mover(new Posicion(posicion.x, posicion.y - velocidad_actual));
-            case KeyEvent.VK_S -> Mover(new Posicion(posicion.x, posicion.y + velocidad_actual));
-            case KeyEvent.VK_A -> Mover(new Posicion(posicion.x - velocidad_actual, posicion.y));
-            case KeyEvent.VK_D -> Mover(new Posicion(posicion.x + velocidad_actual, posicion.y));
-            case KeyEvent.VK_F -> habilidad();
+    public void habilidad() {
+        if (!habilidadDisponible() || trampasColocadas.size() >= maxTrampas) {
+            return;
         }
+        Trampa trampa = new Trampa(celdaSiguiente(), 10, 15);
+        trampasColocadas.add(trampa);
+        registrarTrampaPendiente(trampa);
+        iniciarCooldownHabilidad();
     }
 
-    @Override
-    public void keyReleased(KeyEvent e) {
+    public List<Trampa> getTrampasColocadas() {
+        return new ArrayList<>(trampasColocadas);
     }
 
-    @Override
-    public void keyTyped(KeyEvent e) {}
+    public int getMaxTrampas() {
+        return maxTrampas;
+    }
 }
