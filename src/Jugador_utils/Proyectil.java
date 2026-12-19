@@ -1,83 +1,122 @@
 package Jugador_utils;
 
-@author emmjruiz
-
 import Interfaces.Colision;
 import Interfaces.Movimiento;
-import Interfaces.Personaje;
 
-public class Proyectil implements Movimiento, Colision{
-    priuvate Posicion pos;
+/**
+ * Proyectil basico disparado por los personajes.
+ *
+ * @author jesvid
+ */
+public class Proyectil implements Movimiento, Colision {
+    private Posicion posicion;
+    private final String direccion;
     private int velocidad;
     private int alcance;
     private int dano;
     private boolean perforante;
-
-    //Atributos 
-
-    private int dirX;
-    private int dirY;
-    priuvate int distanciaRecorrida;
+    private int recorrido;
     private boolean activo;
 
-    public Proyectil (Posicion pos, int velocidad, int alcance, int dano, boolean perforante, int dirX, int dirY){
-        this.pos = new Posicion(pos.getX(), pos.getY());
-        this.velocidad = velocidad;
-        this.alcance = alcance;
-        this.dano = dano;
+    public Proyectil(Posicion posicion, String direccion, int velocidad,
+                     int alcance, int dano, boolean perforante) {
+        this.posicion = posicion == null ? new Posicion(0, 0) : posicion.copia();
+        this.direccion = direccion == null ? Player.DIR_DERECHA : direccion;
+        this.velocidad = Math.max(1, velocidad);
+        this.alcance = Math.max(1, alcance);
+        this.dano = Math.max(0, dano);
         this.perforante = perforante;
-        this.dirX = dirX;
-        this.dirY = dirY;
-        this.distanciaRecorrida = 0;
+        this.recorrido = 0;
         this.activo = true;
-
-
     }
 
     @Override
-    public void Mover(Posicion destino){
-        if (!activo || destino == null) {
-            return;
+    public void Mover(Posicion destino) {
+        if (destino != null) {
+            posicion = destino.copia();
         }
-        this.pos.setPosicion(destino.getX(), destino.getY()); 
     }
-    // Mueve el proyectil un paso en su dirección y controla el alcance máximo
+
+    @Override
+    public boolean Colicionar(Posicion pos) {
+        return activo && posicion != null && posicion.equals(pos);
+    }
+
     public void avanzar() {
         if (!activo) {
             return;
         }
-        int nuevoX = pos.getX() + (dirX * velocidad);
-        int nuevoY = pos.getY() + (dirY * velocidad);
-        Mover(new Posicion(nuevoX, nuevoY));
-
-        distanciaRecorrida += velocidad;
-        if (distanciaRecorrida >= alcance) {
+        int x = posicion.getX();
+        int y = posicion.getY();
+        if (Player.DIR_ARRIBA.equals(direccion)) {
+            y--;
+        } else if (Player.DIR_ABAJO.equals(direccion)) {
+            y++;
+        } else if (Player.DIR_IZQUIERDA.equals(direccion)) {
+            x--;
+        } else if (Player.DIR_DERECHA.equals(direccion)) {
+            x++;
+        }
+        posicion.setPosicion(x, y);
+        recorrido++;
+        if (recorrido > alcance) {
             activo = false;
         }
     }
 
-    @Override
-    public boolean Colisionar(Posicion otraPos) {
-        return activo && pos.mismaPosicion(otraPos);
+    public Posicion getPosicion() {
+        return posicion;
     }
 
-    public void impactar(Personaje objetivo) {
-        if (!activo || objetivo == null) {
-            return;
-        }
-        objetivo.recibirDano(this.dano);
-        if (!perforante) {
-            this.activo = false;
-        }
+    public Posicion getPos() {
+        return posicion;
     }
 
-    public Posicion getPos() { return pos; }
-    public int getVelocidad() { return velocidad; }
-    public int getAlcance() { return alcance; }
-    public int getDano() { return dano; }
-    public boolean isPerforante() { return perforante; }
-    public boolean isActivo() { return activo; }
-    public void desactivar() { this.activo = false; }
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public int getVelocidad() {
+        return velocidad;
+    }
+
+    public void setVelocidad(int velocidad) {
+        this.velocidad = Math.max(1, velocidad);
+    }
+
+    public int getAlcance() {
+        return alcance;
+    }
+
+    public void setAlcance(int alcance) {
+        this.alcance = Math.max(1, alcance);
+    }
+
+    public int getDano() {
+        return dano;
+    }
+
+    public void setDano(int dano) {
+        this.dano = Math.max(0, dano);
+    }
+
+    public boolean isPerforante() {
+        return perforante;
+    }
+
+    public void setPerforante(boolean perforante) {
+        this.perforante = perforante;
+    }
+
+    public int getRecorrido() {
+        return recorrido;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void desactivar() {
+        activo = false;
+    }
 }
-
-
