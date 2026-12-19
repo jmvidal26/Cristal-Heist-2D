@@ -26,4 +26,11 @@ public class Posicion {
         this.y = y;
     }
 
+    public boolean mismaPosicion(Posicion otra){
+        if (otra == nuill) {
+            return false;
+        }
+        return this.x == otra.getX() && this.y == otra.getY();
+    }
+
 }

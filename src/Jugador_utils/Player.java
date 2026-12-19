@@ -26,90 +26,87 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
     protected boolean incapacitado;
     protected int brillo;
     protected final long cooldown = 5000;
-    protected long cooldownAux =0;
+    protected long cooldownRestante = 0;
 
-    //Tiempo
+    // Control de disparo y dirección 
+    protected long ultimoDisparo = 0;
+    protected int dirX = 1;
+    protected int dirY = 0;
+    protected List<Proyectil> proyectilesActivos = new ArrayList<>();
+
+    //Tiempo de respawn
     private long tiempoMuerte = 0;
     private final long TIEMPO_RESPAWN = 9000;
 
-
-    public Player(int velocidad, int HP, Posicion posicion) {
-        this.velocidad = velocidad;
-        this.HP = HP;
-        this.posicion = posicion;
+    // Constructor protegido sin parámetros para HabilidadDecorator
+    protected Player() {
     }
 
+    public Player(int velocidad, int HP, Posicion posicion) {
+        this.velocidad_base = velocidad;
+        this.velocidad_actual = velocidad;
+        this.HP_MAX = HP;
+        this.HP = HP;
+        this.posicion = new Posicion(posicion.getX(), posicion.getY());
+        this.respawn = new Posicion(posicion.getX(), posicion.getY());
+        this.cristales = 0;
+        this.brillo = 0;
+        this.invisible = false;
+        this.incapacitado = false;
+    }
 
-    //+++++++++++++++++++++++++++++++++++
-    //               GETTERS
-    //+++++++++++++++++++++++++++++++++++
-    public int getHP() { 
-        return HP; }
+    // +++++++++++++++++++++++++++++++++++
+    //              GETTERS
+    // +++++++++++++++++++++++++++++++++++
+    public int getHP() { return HP; }
+    public int getHP_MAX() { return HP_MAX; }
+    public int getCristales() { return cristales; }
+    public int getVelocidad_actual() { return velocidad_actual; }
+    public int getVelocidad_base() { return velocidad_base; }
+    public int getBrillo() { return brillo; }
+    public long getCooldown() { return cooldown; }
+    public long getCooldownRestante() {
+        long transcurrido = System.currentTimeMillis() - ultimoDisparo;
+        cooldownRestante = Math.max(0, cooldown - transcurrido);
+        return cooldownRestante;
+    }
+    public Posicion getPosicion() { return posicion; }
+    public Posicion getRespawn() { return respawn; }
+    public boolean isInvisible() { return invisible; }
+    public boolean isIncapacitado() { return incapacitado; }
+    public List<Proyectil> getProyectilesActivos() { return proyectilesActivos; }
 
-    public int getCristales() { 
-        return cristales; }
-
-    public int getVelocidad_actual() {
-        return velocidad_actual; }
-
-    public int getVelocidad_base() { 
-        return velocidad_base; }
-
-    public int getBrillo() { 
-        return brillo; }
-
-    public int getCooldown() { 
-        return cooldown; }
-
-    public int getCooldownRestante() { 
-        return cooldownRestante; }
-
-    public Posicion getPosicion() { 
-        return posicion; }
-
-    public Posicion getRespawn() { 
-        return respawn; }
-
-    public boolean isInvisible() { 
-        return invisible; }
-
-    public boolean isIncapacitado() { 
-        return incapacitado; }
-
-
-
-    
-    
-    //+++++++++++++++++++++++++++++++++++
+    // +++++++++++++++++++++++++++++++++++
     //              SETTERS
-    //+++++++++++++++++++++++++++++++++++
-    public void setHP(int HP) { this.HP = HP; }
-    public void setCristales(int cristales) { this.cristales = cristales; }
+    // +++++++++++++++++++++++++++++++++++
+    public void setHP(int HP) { this.HP = Math.min(HP, HP_MAX); }
+    public void setCristales(int cristales) {
+        this.cristales = Math.max(0, cristales);
+        recalcularPesoYBrillo();
+    }
     public void setVelocidad_actual(int velocidad_actual) { this.velocidad_actual = velocidad_actual; }
     public void setVelocidad_base(int velocidad_base) { this.velocidad_base = velocidad_base; }
     public void setBrillo(int brillo) { this.brillo = brillo; }
-    public void setCooldown(int cooldown) { this.cooldown = cooldown; }
-    public void setCooldownRestante(int cooldownRestante) { this.cooldownRestante = cooldownRestante; }
+    public void setCooldown(long cooldown) { this.cooldown = cooldown; }
+    public void setCooldownRestante(long cooldownRestante) { this.cooldownRestante = Math.max(0, cooldownRestante); }
     public void setPosicion(Posicion posicion) { this.posicion = posicion; }
     public void setRespawn(Posicion respawn) { this.respawn = respawn; }
+    public void setInvisible(boolean invisible) { this.invisible = invisible; }
     public void setIncapacitado(boolean incapacitado) { this.incapacitado = incapacitado; }
 
-
-
-    //+++++++++++++++++++++++++++++++++++
+    // +++++++++++++++++++++++++++++++++++
     //            INTERFACES
-    //+++++++++++++++++++++++++++++++++++
-
+    // +++++++++++++++++++++++++++++++++++
     @Override
-    public boolean Colision(Posicion pos){
-        if (pos.x =! 0 || pos.y =! 0){
-            return true;
-        }
-        return false;
+    public boolean Colisionar(Posicion pos) {
+        return this.posicion != null && this.posicion.mismaPosicion(pos);
     }
+
     @Override
     public void Mover(Posicion pos) {
-        if (Colision(pos)) return;
+        if (incapacitado || pos == null || Colisionar(pos)) {
+            return;
+        }
         this.posicion = pos;
     }
 
@@ -120,88 +117,118 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
         pantalla.requestFocusInWindow();
     }
 
-    //Pelea
     @Override
-    public void RecibirDano(int cantidad) {
-        if (invisible) return;
-        if (HP == 0) return;
-        HP -= cantidad;
-        if (HP < 0) {
-            HP = 0;
-            incapacitado = true;
-        }
-    }
-
-    public void Atacar(){
-        if (
-            Colision(new Posicion(posicion.x, posicion.y - 1))||
-            Colision(new Posicion(posicion.x, posicion.y + 1))||
-            Colision(new Posicion(posicion.x - 1, posicion.y))||
-            Colision(new Posicion(posicion.x + 1, posicion.y))){
-                if();//aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaayudaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-        }
-        if();
-    }
-
-
-    //========================================
-    //           Metodos Propios
-    //========================================
-
-
-    public abstract void Habilidad();
-    public abstract Proyectil dispara();
-
-    public void recolectarCristal(Cristal cristal){
-        if (Colision(cristal.getPosicion())){
-            cristal.modificar(Player player);            
-        }
-    }
-
-    public void derramarCristales(){
-        if (cristales == 0 && HP==0 && incapacitado){
+    public void recibirDano(int cantidad) {
+        if (invisible || incapacitado || cantidad <= 0) {
             return;
         }
-        if (cristales > 0 && HP==0 && incapacitado){
-            Cristal[] cristalesDerramados = new Cristal[cristales];
-            for (int i = 0; i < cristalesDerramados.length; i++) {
-                cristalesDerramados[i] = new Cristal(posicion, 1);                
+        HP -= cantidad;
+        if (HP <= 0) {
+            HP = 0;
+            incapacitado = true;
+            tiempoMuerte = System.currentTimeMillis();
+        }
+    }
+
+    @Override
+    public void ataque() {
+        Proyectil p = disparar();
+        if (p != null) {
+            proyectilesActivos.add(p);
+        }
+    }
+
+    // ========================================
+    //            MÉTODOS PROPIOS
+    // ========================================
+    public abstract void Habilidad();
+
+    public Proyectil disparar() {
+        if (incapacitado) {
+            return null;
+        }
+        long ahora = System.currentTimeMillis();
+        if (ultimoDisparo != 0 && (ahora - ultimoDisparo) < cooldown) {
+            cooldownRestante = cooldown - (ahora - ultimoDisparo);
+            return null;
+        }
+        ultimoDisparo = ahora;
+        cooldownRestante = cooldown;
+        return new Proyectil(posicion, 10, 120, 15, false, dirX, dirY);
+    }
+
+    public void sumarCristales(int cantidad) {
+        if (cantidad <= 0) {
+            return;
+        }
+        this.cristales += cantidad;
+        recalcularPesoYBrillo();
+    }
+
+    protected void recalcularPesoYBrillo() {
+        this.velocidad_actual = Math.max(VELOCIDAD_MINIMA, this.velocidad_base - this.cristales);
+        this.brillo = this.cristales * 10;
+    }
+
+    public void recolectarCristal(Cristal cristal) {
+        if (!incapacitado && cristal != null && cristal.Colisionar(this.posicion)) {
+            cristal.modificar(this);
+        }
+    }
+
+    public List<Cristal> derramarCristales() {
+        List<Cristal> cristalesDerramados = new ArrayList<>();
+        if (cristales > 0 && HP == 0 && incapacitado) {
+            for (int i = 0; i < cristales; i++) {
+                cristalesDerramados.add(new Cristal(posicion, 1));
             }
             setCristales(0);
         }
+        return cristalesDerramados;
     }
 
-    public void Respawn()
-    {
-
-        if(incapacitado&&HP==0){
+    public void Respawn() {
+        if (incapacitado && HP == 0) {
             if (tiempoMuerte == 0) {
                 tiempoMuerte = System.currentTimeMillis();
             }
-
             if (System.currentTimeMillis() - tiempoMuerte >= TIEMPO_RESPAWN) {
                 setHP(HP_MAX);
                 setIncapacitado(false);
-                setPosicion(respawn);
-                tiempoMuerte = 0; 
+                setPosicion(new Posicion(respawn.getX(), respawn.getY()));
+                setCristales(0);
+                tiempoMuerte = 0;
             }
         }
     }
 
-
-
-
-
-    //Metodos privados del teclado
+    // ========================================
+    //            EVENTOS DE TECLADO
+    // ========================================
     @Override
     public void keyPressed(KeyEvent e) {
-        if (incapacitado) return;
-
+        if (incapacitado) {
+            return;
+        }
         switch (e.getKeyCode()) {
-            case KeyEvent.VK_W -> Mover(new Posicion(posicion.x, posicion.y - velocidad_actual));
-            case KeyEvent.VK_S -> Mover(new Posicion(posicion.x, posicion.y + velocidad_actual));
-            case KeyEvent.VK_A -> Mover(new Posicion(posicion.x - velocidad_actual, posicion.y));
-            case KeyEvent.VK_D -> Mover(new Posicion(posicion.x + velocidad_actual, posicion.y));
+            case KeyEvent.VK_W -> {
+                dirX = 0; dirY = -1;
+                Mover(new Posicion(posicion.getX(), posicion.getY() - velocidad_actual));
+            }
+            case KeyEvent.VK_S -> {
+                dirX = 0; dirY = 1;
+                Mover(new Posicion(posicion.getX(), posicion.getY() + velocidad_actual));
+            }
+            case KeyEvent.VK_A -> {
+                dirX = -1; dirY = 0;
+                Mover(new Posicion(posicion.getX() - velocidad_actual, posicion.getY()));
+            }
+            case KeyEvent.VK_D -> {
+                dirX = 1; dirY = 0;
+                Mover(new Posicion(posicion.getX() + velocidad_actual, posicion.getY()));
+            }
+            case KeyEvent.VK_SPACE -> ataque();
+            case KeyEvent.VK_E -> Habilidad();
         }
     }
 
@@ -210,5 +237,7 @@ public abstract class Player implements Movimiento, Teclado, Personaje, Colision
     }
 
     @Override
-    public void keyTyped(KeyEvent e) {}
+    public void keyTyped(KeyEvent e) {
+    }
 }
+    
