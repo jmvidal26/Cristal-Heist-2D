@@ -4,6 +4,8 @@
  */
 package Interfaces;
 
+import Jugador_utils.Posicion;
+
 /**
  *
  * @author jesvid
