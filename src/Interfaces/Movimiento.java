@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
  */
 package Interfaces;
-
+import Jugador_utils.Posicion;
 /**
  *
  * @author jesvid
