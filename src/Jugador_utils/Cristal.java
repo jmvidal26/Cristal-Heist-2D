@@ -1,16 +1,22 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Jugador_utils;
 
-import Interfaces.Colision;
+import Interfaces.*;
 
 /**
- * Cristal recolectable que aumenta el contador del jugador.
+ * Cristal que se recoge para aumentar el contador del jugador.
  *
  * @author jesvid
  */
-public class Cristal implements Colision {
+public class Cristal implements Colision, Modificador {
+
     private Posicion posicion;
     private int valor;
 
+    // constructores
     public Cristal(Posicion posicion) {
         this(posicion, 1);
     }
@@ -20,6 +26,8 @@ public class Cristal implements Colision {
         this.valor = Math.max(1, valor);
     }
 
+    // le suma los cristales al jugador cuando lo recoge
+    @Override
     public void modificar(Player player) {
         if (player != null) {
             player.agregarCristal(valor);
@@ -27,10 +35,6 @@ public class Cristal implements Colision {
     }
 
     public Posicion getPosicion() {
-        return posicion;
-    }
-
-    public Posicion getPos() {
         return posicion;
     }
 
@@ -49,7 +53,7 @@ public class Cristal implements Colision {
     }
 
     @Override
-    public boolean Colicionar(Posicion pos) {
+    public boolean colisionar(Posicion pos) {
         return posicion != null && posicion.equals(pos);
     }
 }

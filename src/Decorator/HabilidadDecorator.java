@@ -1,17 +1,19 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Decorator;
 
 import Jugador_utils.*;
-import java.awt.event.KeyEvent;
-import java.util.List;
+import java.util.*;
 
 /**
- * Decorador base de habilidades. Envuelve a otro Player y delega en el todo
- * el estado y comportamiento para que las clases decoradoras solo anadan su
- * efecto especial.
+ * Decorador base que envuelve a otro jugador y le pasa todo.
  *
  * @author jesvid
  */
 public abstract class HabilidadDecorator extends Player {
+
     protected Player player;
 
     public HabilidadDecorator(Player player) {
@@ -26,6 +28,10 @@ public abstract class HabilidadDecorator extends Player {
         return player;
     }
 
+    // +++++++++++++++++++++++++++++++++++
+    // METODOS QUE SE PASAN AL JUGADOR ENVUELTO
+    // +++++++++++++++++++++++++++++++++++
+
     @Override
     public void habilidad() {
         player.habilidad();
@@ -37,13 +43,18 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public Proyectil dispara() {
-        return player.dispara();
+    public Proyectil disparar() {
+        return player.disparar();
     }
 
     @Override
     public void recibirDano(int cantidad) {
         player.recibirDano(cantidad);
+    }
+
+    @Override
+    public void recibirDano(int cantidad, long ahoraMs) {
+        player.recibirDano(cantidad, ahoraMs);
     }
 
     @Override
@@ -67,33 +78,28 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public void Mover(Posicion pos) {
-        player.Mover(pos);
+    public void mover(Posicion pos) {
+        player.mover(pos);
     }
 
     @Override
-    public boolean Colicionar(Posicion pos) {
-        return player.Colicionar(pos);
+    public boolean colisionar(Posicion pos) {
+        return player.colisionar(pos);
     }
 
     @Override
-    public void Teclado() {
-        player.Teclado();
+    public void teclado() {
+        player.teclado();
     }
 
     @Override
-    public void keyPressed(KeyEvent e) {
-        player.keyPressed(e);
+    public boolean moverEnDireccion(String direccion) {
+        return player.moverEnDireccion(direccion);
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        player.keyReleased(e);
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-        player.keyTyped(e);
+    public boolean moverEnDireccion(String direccion, long ahoraMs) {
+        return player.moverEnDireccion(direccion, ahoraMs);
     }
 
     @Override
@@ -107,8 +113,18 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public void curar(int cantidad) {
+        player.curar(cantidad);
+    }
+
+    @Override
     public void recalcularVelocidad() {
         player.recalcularVelocidad();
+    }
+
+    @Override
+    public void recalcularVelocidad(long ahoraMs) {
+        player.recalcularVelocidad(ahoraMs);
     }
 
     @Override
@@ -119,11 +135,6 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public List<Cristal> extraerCristalesDerramados() {
         return player.extraerCristalesDerramados();
-    }
-
-    @Override
-    public void Respawn() {
-        player.Respawn();
     }
 
     @Override
@@ -142,6 +153,11 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public long getTiempoRestanteRespawnMs(long ahoraMs) {
+        return player.getTiempoRestanteRespawnMs(ahoraMs);
+    }
+
+    @Override
     public Posicion celdaSiguiente() {
         return player.celdaSiguiente();
     }
@@ -152,13 +168,28 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public boolean puedeActuar(long ahoraMs) {
+        return player.puedeActuar(ahoraMs);
+    }
+
+    @Override
     public boolean habilidadDisponible() {
         return player.habilidadDisponible();
     }
 
     @Override
+    public boolean habilidadDisponible(long ahoraMs) {
+        return player.habilidadDisponible(ahoraMs);
+    }
+
+    @Override
     public void iniciarCooldownHabilidad() {
         player.iniciarCooldownHabilidad();
+    }
+
+    @Override
+    public void iniciarCooldownHabilidad(long ahoraMs) {
+        player.iniciarCooldownHabilidad(ahoraMs);
     }
 
     @Override
@@ -181,13 +212,6 @@ public abstract class HabilidadDecorator extends Player {
         return player.extraerTrampasGeneradas();
     }
 
-    // -------------------- Estado delegado --------------------
-
-    @Override
-    public int getHP() {
-        return player.getHP();
-    }
-
     @Override
     public int getHp() {
         return player.getHp();
@@ -196,11 +220,6 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public int getHpMax() {
         return player.getHpMax();
-    }
-
-    @Override
-    public void setHP(int HP) {
-        player.setHP(HP);
     }
 
     @Override
@@ -219,33 +238,13 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public int getVelocidad_actual() {
-        return player.getVelocidad_actual();
-    }
-
-    @Override
     public int getVelocidadActual() {
         return player.getVelocidadActual();
     }
 
     @Override
-    public void setVelocidad_actual(int velocidad_actual) {
-        player.setVelocidad_actual(velocidad_actual);
-    }
-
-    @Override
-    public int getVelocidad_base() {
-        return player.getVelocidad_base();
-    }
-
-    @Override
     public int getVelocidadBase() {
         return player.getVelocidadBase();
-    }
-
-    @Override
-    public void setVelocidad_base(int velocidad_base) {
-        player.setVelocidad_base(velocidad_base);
     }
 
     @Override
@@ -259,11 +258,6 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public int getResplandor() {
-        return player.getResplandor();
-    }
-
-    @Override
     public void setBrillo(int brillo) {
         player.setBrillo(brillo);
     }
@@ -274,8 +268,8 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public void setCooldown(long cooldown) {
-        player.setCooldown(cooldown);
+    public void setCooldown(long cooldownMs) {
+        player.setCooldown(cooldownMs);
     }
 
     @Override
@@ -284,8 +278,8 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public void setCooldownRestante(long cooldownRestante) {
-        player.setCooldownRestante(cooldownRestante);
+    public int getCooldownRestante(long ahoraMs) {
+        return player.getCooldownRestante(ahoraMs);
     }
 
     @Override
@@ -294,33 +288,13 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
-    public Posicion getPos() {
-        return player.getPos();
-    }
-
-    @Override
     public void setPosicion(Posicion posicion) {
         player.setPosicion(posicion);
     }
 
     @Override
-    public void setPos(Posicion posicion) {
-        player.setPos(posicion);
-    }
-
-    @Override
-    public Posicion getRespawn() {
-        return player.getRespawn();
-    }
-
-    @Override
     public Posicion getSpawnPoint() {
         return player.getSpawnPoint();
-    }
-
-    @Override
-    public void setRespawn(Posicion respawn) {
-        player.setRespawn(respawn);
     }
 
     @Override
@@ -361,5 +335,90 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public String getTipo() {
         return player.getTipo();
+    }
+
+    @Override
+    public int getDuenoId() {
+        return player.getDuenoId();
+    }
+
+    @Override
+    public void setDuenoId(int duenoId) {
+        player.setDuenoId(duenoId);
+    }
+
+    @Override
+    public void actualizarEfectos() {
+        player.actualizarEfectos();
+    }
+
+    @Override
+    public void actualizarEfectos(long ahoraMs) {
+        player.actualizarEfectos(ahoraMs);
+    }
+
+    @Override
+    public void aplicarPropulsor(int incremento, long duracionMs, long ahoraMs) {
+        player.aplicarPropulsor(incremento, duracionMs, ahoraMs);
+    }
+
+    @Override
+    public void aplicarSupercargador(long duracionMs, long ahoraMs) {
+        player.aplicarSupercargador(duracionMs, ahoraMs);
+    }
+
+    @Override
+    public void aplicarCamuflaje(long duracionMs, long ahoraMs) {
+        player.aplicarCamuflaje(duracionMs, ahoraMs);
+    }
+
+    @Override
+    public boolean isPropulsorActivo() {
+        return player.isPropulsorActivo();
+    }
+
+    @Override
+    public boolean isPropulsorActivo(long ahoraMs) {
+        return player.isPropulsorActivo(ahoraMs);
+    }
+
+    @Override
+    public boolean isSupercargado() {
+        return player.isSupercargado();
+    }
+
+    @Override
+    public boolean isSupercargado(long ahoraMs) {
+        return player.isSupercargado(ahoraMs);
+    }
+
+    @Override
+    public boolean isCamuflajeActivo() {
+        return player.isCamuflajeActivo();
+    }
+
+    @Override
+    public boolean isCamuflajeActivo(long ahoraMs) {
+        return player.isCamuflajeActivo(ahoraMs);
+    }
+
+    @Override
+    public void aplicarParalisis(long duracionMs, long ahoraMs) {
+        player.aplicarParalisis(duracionMs, ahoraMs);
+    }
+
+    @Override
+    public boolean estaParalizado() {
+        return player.estaParalizado();
+    }
+
+    @Override
+    public boolean estaParalizado(long ahoraMs) {
+        return player.estaParalizado(ahoraMs);
+    }
+
+    @Override
+    public long getTiempoRestanteParalisisMs(long ahoraMs) {
+        return player.getTiempoRestanteParalisisMs(ahoraMs);
     }
 }

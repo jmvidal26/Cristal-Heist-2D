@@ -1,8 +1,11 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Jugador_utils;
 
 /**
- * Heroe especializado en disparos. Su habilidad crea un proyectil perforante
- * mas rapido y danino que el disparo normal.
+ * Personaje tirador, dispara mas fuerte con su habilidad.
  *
  * @author jesvid
  */
@@ -11,7 +14,7 @@ public class Tirador extends Player {
     public Tirador() {
         super(8, 100, new Posicion(1, 1));
         this.tipo = "Tirador";
-        this.cooldown = 3000L;
+        this.cooldownBaseMs = 3000L;
     }
 
     @Override
@@ -19,13 +22,15 @@ public class Tirador extends Player {
         if (!habilidadDisponible()) {
             return;
         }
+        // disparo especial mas rapido y que atraviesa
         Proyectil perforante = new Proyectil(
                 celdaSiguiente(),
                 direccion,
-                velocidad_base * 3,
+                velocidadBase * 3,
                 16,
                 25,
-                true
+                true,
+                duenoId
         );
         registrarProyectilPendiente(perforante);
         iniciarCooldownHabilidad();
