@@ -5,18 +5,16 @@
 package Jugador_utils;
 
 import Interfaces.*;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
-import java.util.ArrayList;
-import java.util.List;
+
+import java.util.*;
 
 /**
- * Clase abstracta base de todos los personajes controlados por el jugador.
- * Implementa las interfaces de personaje, movimiento, colision y control.
+ * Clase abstracta base de todos los personajes del jugador.
  *
  * @author jesvid
  */
-public abstract class Player implements Movimiento, Controlable, Personaje, Colision, KeyListener {
+public abstract class Player implements Movimiento, Controlable, Personaje, Colision {
+
     public static final String DIR_ARRIBA = "ARRIBA";
     public static final String DIR_ABAJO = "ABAJO";
     public static final String DIR_IZQUIERDA = "IZQUIERDA";
@@ -25,27 +23,37 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     public static final long TIEMPO_RESPAWN_MS = 5000L;
     public static final long DURACION_ESCUDO_MS = 5000L;
 
+    private static int siguienteId = 1;
+
     // Atributos basicos del jugador
-    protected int velocidad_base;
-    protected int velocidad_actual;
+    protected int velocidadBase;
+    protected int velocidadActual;
     protected Posicion posicion;
-    protected Posicion respawn;
-    protected int HP;
+    protected Posicion spawnPoint;
+    protected int hp;
+    protected int hpMax;
     protected int cristales;
-    protected int HP_MAX;
 
     // Atributos de estado
     protected boolean invisible;
     protected boolean incapacitado;
     protected int brillo;
-    protected long cooldown = 5000L;
-    protected long cooldownAux = 0L;
-    protected long tiempoMuerte = 0L;
+    protected long cooldownBaseMs = 5000L;
+    protected long cooldownInicioMs = 0L;
+    protected long tiempoMuerteMs = -1L;
+    protected long paralizadoHastaMs = 0L;
 
+    // Efectos temporales (power ups y paralisis)
+    protected long propulsorHastaMs = 0L;
+    protected int incrementoPropulsor = 0;
+    protected long supercargadoHastaMs = 0L;
+    protected long camuflajeHastaMs = 0L;
+
+    protected int duenoId = siguienteId++;
     protected String tipo = "Player";
     protected String direccion = DIR_ABAJO;
-    protected int ultimaTecla = KeyEvent.VK_UNDEFINED;
 
+    // Cosas generadas en un ciclo que despues recoge el Laberinto
     protected final List<Proyectil> proyectilesPendientes = new ArrayList<>();
     protected final List<Trampa> trampasPendientes = new ArrayList<>();
     protected final List<Cristal> cristalesDerramadosPendientes = new ArrayList<>();
@@ -54,69 +62,61 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         this(6, 100, new Posicion(1, 1));
     }
 
-    public Player(int velocidad_base, int HP, Posicion posicion) {
-        this.velocidad_base = Math.max(1, velocidad_base);
-        this.velocidad_actual = this.velocidad_base;
-        this.HP_MAX = Math.max(1, HP);
-        this.HP = this.HP_MAX;
+    public Player(int velocidadBase, int hp, Posicion posicion) {
+        this.velocidadBase = Math.max(1, velocidadBase);
+        this.velocidadActual = this.velocidadBase;
+        this.hpMax = Math.max(1, hp);
+        this.hp = this.hpMax;
         this.posicion = posicion == null ? new Posicion(1, 1) : posicion.copia();
-        this.respawn = this.posicion.copia();
+        this.spawnPoint = this.posicion.copia();
     }
 
     // +++++++++++++++++++++++++++++++++++
     // GETTERS
     // +++++++++++++++++++++++++++++++++++
-    public int getHP() {
-        return HP;
-    }
 
     public int getHp() {
-        return HP;
+        return hp;
     }
 
     public int getHpMax() {
-        return HP_MAX;
+        return hpMax;
     }
 
     public int getCristales() {
         return cristales;
     }
 
-    public int getVelocidad_actual() {
-        return velocidad_actual;
-    }
-
     public int getVelocidadActual() {
-        return velocidad_actual;
-    }
-
-    public int getVelocidad_base() {
-        return velocidad_base;
+        return velocidadActual;
     }
 
     public int getVelocidadBase() {
-        return velocidad_base;
+        return velocidadBase;
     }
 
     public int getBrillo() {
         return brillo;
     }
 
-    public int getResplandor() {
-        return brillo;
-    }
-
     public int getCooldown() {
-        return (int) Math.min(Integer.MAX_VALUE, cooldown);
+        return (int) Math.min(Integer.MAX_VALUE, cooldownBaseMs);
     }
 
     public int getCooldownRestante() {
-        if (cooldownAux <= 0L) {
+        return getCooldownRestante(System.currentTimeMillis());
+    }
+
+    public int getCooldownRestante(long ahoraMs) {
+        if (cooldownBaseMs <= 0L || cooldownInicioMs <= 0L) {
             return 0;
         }
-        long restante = cooldown - (System.currentTimeMillis() - cooldownAux);
+        if (isSupercargado(ahoraMs)) {
+            return 0;
+        }
+        long transcurrido = Math.max(0L, ahoraMs - cooldownInicioMs);
+        long restante = cooldownBaseMs - transcurrido;
         if (restante <= 0L) {
-            cooldownAux = 0L;
             return 0;
         }
         return (int) Math.min(Integer.MAX_VALUE, restante);
@@ -126,16 +126,8 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         return posicion;
     }
 
-    public Posicion getPos() {
-        return posicion;
-    }
-
-    public Posicion getRespawn() {
-        return respawn;
-    }
-
     public Posicion getSpawnPoint() {
-        return respawn;
+        return spawnPoint;
     }
 
     public String getDireccion() {
@@ -144,6 +136,10 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
 
     public String getTipo() {
         return tipo;
+    }
+
+    public int getDuenoId() {
+        return duenoId;
     }
 
     public boolean isInvisible() {
@@ -157,16 +153,13 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     // +++++++++++++++++++++++++++++++++++
     // SETTERS
     // +++++++++++++++++++++++++++++++++++
-    public void setHP(int HP) {
-        this.HP = Math.max(0, Math.min(HP_MAX, HP));
-        if (this.HP == 0 && !incapacitado) {
-            incapacitado = true;
-            tiempoMuerte = System.currentTimeMillis();
-        }
-    }
 
     public void setHp(int hp) {
-        setHP(hp);
+        this.hp = Math.max(0, Math.min(hpMax, hp));
+        // si baja a 0 muere de una vez
+        if (this.hp == 0 && !incapacitado) {
+            morir(System.currentTimeMillis());
+        }
     }
 
     public void setCristales(int cristales) {
@@ -174,35 +167,19 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         recalcularVelocidad();
     }
 
-    public void setVelocidad_actual(int velocidad_actual) {
-        this.velocidad_actual = Math.max(1, velocidad_actual);
-    }
-
-    public void setVelocidad_base(int velocidad_base) {
-        this.velocidad_base = Math.max(1, velocidad_base);
-        recalcularVelocidad();
-    }
-
     public void setVelocidadBase(int velocidadBase) {
-        setVelocidad_base(velocidadBase);
+        this.velocidadBase = Math.max(1, velocidadBase);
+        recalcularVelocidad();
     }
 
     public void setBrillo(int brillo) {
         this.brillo = Math.max(0, brillo);
     }
 
-    public void setCooldown(long cooldown) {
-        this.cooldown = Math.max(0L, cooldown);
-        if (this.cooldown == 0L) {
-            cooldownAux = 0L;
-        }
-    }
-
-    public void setCooldownRestante(long restante) {
-        if (restante <= 0L || cooldown <= 0L) {
-            cooldownAux = 0L;
-        } else {
-            cooldownAux = System.currentTimeMillis() - (cooldown - restante);
+    public void setCooldown(long cooldownMs) {
+        this.cooldownBaseMs = Math.max(0L, cooldownMs);
+        if (this.cooldownBaseMs == 0L) {
+            cooldownInicioMs = 0L;
         }
     }
 
@@ -212,27 +189,23 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         }
     }
 
-    public void setPos(Posicion posicion) {
-        setPosicion(posicion);
-    }
-
-    public void setRespawn(Posicion respawn) {
-        if (respawn != null) {
-            this.respawn = respawn.copia();
-        }
-    }
-
     public void setSpawnPoint(Posicion spawnPoint) {
-        setRespawn(spawnPoint);
+        if (spawnPoint != null) {
+            this.spawnPoint = spawnPoint.copia();
+        }
     }
 
     public void setIncapacitado(boolean incapacitado) {
-        this.incapacitado = incapacitado;
-        if (incapacitado && tiempoMuerte == 0L) {
-            tiempoMuerte = System.currentTimeMillis();
+        if (this.incapacitado == incapacitado) {
+            return;
         }
-        if (!incapacitado) {
-            tiempoMuerte = 0L;
+        this.incapacitado = incapacitado;
+        if (incapacitado) {
+            if (tiempoMuerteMs < 0L) {
+                tiempoMuerteMs = System.currentTimeMillis();
+            }
+        } else {
+            tiempoMuerteMs = -1L;
         }
     }
 
@@ -240,108 +213,107 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         this.invisible = invisible;
     }
 
+    public void setDuenoId(int duenoId) {
+        this.duenoId = duenoId;
+    }
+
     public void setDireccion(String direccion) {
-        if (DIR_ARRIBA.equals(direccion) || DIR_ABAJO.equals(direccion)
-                || DIR_IZQUIERDA.equals(direccion) || DIR_DERECHA.equals(direccion)) {
+        if (esDireccionValida(direccion)) {
             this.direccion = direccion;
         }
+    }
+
+    public static boolean esDireccionValida(String direccion) {
+        return DIR_ARRIBA.equals(direccion) || DIR_ABAJO.equals(direccion)
+                || DIR_IZQUIERDA.equals(direccion) || DIR_DERECHA.equals(direccion);
     }
 
     // +++++++++++++++++++++++++++++++++++
     // INTERFACES
     // +++++++++++++++++++++++++++++++++++
 
-    /**
-     * Indica si la posicion recibida coincide con la posicion actual del personaje.
-     */
     @Override
-    public boolean Colicionar(Posicion pos) {
+    public boolean colisionar(Posicion pos) {
         return pos != null && posicion != null && posicion.equals(pos);
     }
 
     @Override
-    public void Mover(Posicion pos) {
-        if (pos == null || incapacitado) {
-            return;
+    public void mover(Posicion pos) {
+        if (pos != null && !incapacitado) {
+            setPosicion(pos);
         }
-        this.posicion = pos.copia();
     }
 
     @Override
-    public void Teclado() {
-        if (incapacitado || ultimaTecla == KeyEvent.VK_UNDEFINED) {
-            return;
-        }
-        aplicarMovimiento(ultimaTecla);
+    public void teclado() {
+        moverEnDireccion(direccion);
     }
 
-    private void aplicarMovimiento(int tecla) {
-        int x = posicion.getX();
-        int y = posicion.getY();
-        switch (tecla) {
-            case KeyEvent.VK_W -> {
-                direccion = DIR_ARRIBA;
-                Mover(new Posicion(x, y - velocidad_actual));
-            }
-            case KeyEvent.VK_S -> {
-                direccion = DIR_ABAJO;
-                Mover(new Posicion(x, y + velocidad_actual));
-            }
-            case KeyEvent.VK_A -> {
-                direccion = DIR_IZQUIERDA;
-                Mover(new Posicion(x - velocidad_actual, y));
-            }
-            case KeyEvent.VK_D -> {
-                direccion = DIR_DERECHA;
-                Mover(new Posicion(x + velocidad_actual, y));
-            }
-            default -> {
-            }
+    public boolean moverEnDireccion(String nuevaDireccion) {
+        return moverEnDireccion(nuevaDireccion, System.currentTimeMillis());
+    }
+
+    public boolean moverEnDireccion(String nuevaDireccion, long ahoraMs) {
+        if (!esDireccionValida(nuevaDireccion)) {
+            return false;
         }
+        this.direccion = nuevaDireccion;
+        // si esta muerto o paralizado no se mueve
+        if (!puedeActuar(ahoraMs)) {
+            return false;
+        }
+        mover(celdaSiguiente());
+        return true;
     }
 
     // +++++++++++++++++++++++++++++++++++
-    // PELEA
+    // COMBATE
     // +++++++++++++++++++++++++++++++++++
+
     @Override
     public void ataque() {
-        Proyectil proyectil = dispara();
+        if (!puedeActuar()) {
+            return;
+        }
+        Proyectil proyectil = disparar();
         if (proyectil != null) {
             registrarProyectilPendiente(proyectil);
         }
     }
 
-    /**
-     * Alias conservado del metodo original del proyecto.
-     */
-    public void Atacar() {
-        ataque();
-    }
-
     @Override
     public void recibirDano(int cantidad) {
+        recibirDano(cantidad, System.currentTimeMillis());
+    }
+
+    public void recibirDano(int cantidad, long ahoraMs) {
         if (cantidad <= 0 || incapacitado) {
             return;
         }
+        // primero el escudo del tanque y despues la vida
         int restante = absorberDanoConEscudos(cantidad);
         if (restante <= 0) {
             return;
         }
-        HP -= restante;
-        if (HP <= 0) {
-            HP = 0;
-            incapacitado = true;
-            tiempoMuerte = System.currentTimeMillis();
-            invisible = false;
-            cristalesDerramadosPendientes.addAll(derramarCristales());
-            limpiarEscudosAlMorir();
+        hp -= restante;
+        if (hp <= 0) {
+            morir(ahoraMs);
         }
     }
 
-    /**
-     * Gancho para que las subclases con escudo absorban parte del dano.
-     * Devuelve el dano que debe aplicarse al HP.
-     */
+    private void morir(long ahoraMs) {
+        hp = 0;
+        incapacitado = true;
+        tiempoMuerteMs = Math.max(0L, ahoraMs);
+        limpiarEfectosTemporales();
+        invisible = false;
+        paralizadoHastaMs = 0L;
+        cooldownInicioMs = 0L;
+        // al morir suelta todos los cristales que tenia
+        cristalesDerramadosPendientes.addAll(derramarCristales());
+        limpiarEscudosAlMorir();
+    }
+
     public int absorberDanoConEscudos(int cantidad) {
         return cantidad;
     }
@@ -357,35 +329,29 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         return 0;
     }
 
-    // ========================================
-    // Metodos Propios
-    // ========================================
     public abstract void habilidad();
 
-    /**
-     * Alias en mayuscula conservado de la version anterior de Player.
-     */
-    public void Habilidad() {
-        habilidad();
+    public boolean habilidadDisponible() {
+        return habilidadDisponible(System.currentTimeMillis());
     }
 
-    public boolean habilidadDisponible() {
-        return puedeActuar() && getCooldownRestante() <= 0;
+    public boolean habilidadDisponible(long ahoraMs) {
+        return puedeActuar(ahoraMs) && getCooldownRestante(ahoraMs) <= 0;
     }
 
     public void iniciarCooldownHabilidad() {
-        cooldownAux = System.currentTimeMillis();
+        iniciarCooldownHabilidad(System.currentTimeMillis());
     }
 
-    public Proyectil dispara() {
-        if (!puedeActuar()) {
-            return null;
-        }
-        return new Proyectil(celdaSiguiente(), direccion, velocidad_actual + 2, 10, 10, false);
+    public void iniciarCooldownHabilidad(long ahoraMs) {
+        cooldownInicioMs = cooldownBaseMs > 0L ? Math.max(0L, ahoraMs) : 0L;
     }
 
     public Proyectil disparar() {
-        return dispara();
+        if (!puedeActuar()) {
+            return null;
+        }
+        return new Proyectil(celdaSiguiente(), direccion, velocidadActual + 2, 10, 10, false, duenoId);
     }
 
     public void registrarProyectilPendiente(Proyectil proyectil) {
@@ -413,6 +379,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public Posicion celdaSiguiente() {
+        // calcula la celda de adelante segun la direccion
         int x = posicion.getX();
         int y = posicion.getY();
         if (DIR_ARRIBA.equals(direccion)) {
@@ -428,17 +395,22 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public boolean puedeActuar() {
-        return !incapacitado;
+        return puedeActuar(System.currentTimeMillis());
     }
 
-    // ========================================
+    public boolean puedeActuar(long ahoraMs) {
+        return !incapacitado && !estaParalizado(ahoraMs);
+    }
+
+    // +++++++++++++++++++++++++++++++++++
     // CRISTALES, VELOCIDAD Y RESPAWN
-    // ========================================
+    // +++++++++++++++++++++++++++++++++++
+
     public void recolectarCristal(Cristal cristal) {
         if (cristal == null || incapacitado) {
             return;
         }
-        if (Colicionar(cristal.getPosicion())) {
+        if (colisionar(cristal.getPosicion())) {
             cristal.modificar(this);
         }
     }
@@ -448,25 +420,37 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
             return;
         }
         cristales += valor;
-        brillo += valor;
+        if (camuflajeHastaMs <= 0L) {
+            brillo += valor;
+        }
         recalcularVelocidad();
     }
 
-    public void recalcularVelocidad() {
-        int reduccion = (int) Math.ceil((cristales * velocidad_base) / 20.0);
-        velocidad_actual = Math.max(1, velocidad_base - reduccion);
+    public void curar(int cantidad) {
+        if (cantidad <= 0 || incapacitado) {
+            return;
+        }
+        hp = Math.min(hpMax, hp + cantidad);
     }
 
-    /**
-     * Derrama los cristales que lleva el personaje y los deja pendientes para
-     * que el juego los coloque en el mapa.
-     */
+    public void recalcularVelocidad() {
+        recalcularVelocidad(System.currentTimeMillis());
+    }
+
+    public void recalcularVelocidad(long ahoraMs) {
+        // cada cristal pesa un poco, el propulsor da un bono
+        int reduccion = (int) Math.ceil((cristales * velocidadBase) / 20.0);
+        int bono = isPropulsorActivo(ahoraMs) ? incrementoPropulsor : 0;
+        velocidadActual = Math.max(1, velocidadBase + bono - reduccion);
+    }
+
     public List<Cristal> derramarCristales() {
         List<Cristal> derramados = new ArrayList<>();
         if (cristales <= 0) {
             return derramados;
         }
         int cantidad = cristales;
+        // los tira alrededor de la posicion donde murio
         for (int i = 0; i < cantidad; i++) {
             int dx = (i % 3) - 1;
             int dy = ((i / 3) % 3) - 1;
@@ -485,10 +469,6 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         return copia;
     }
 
-    public void Respawn() {
-        respawn();
-    }
-
     public void respawn() {
         respawnEn(System.currentTimeMillis());
     }
@@ -497,60 +477,145 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         if (!incapacitado) {
             return false;
         }
-        if (tiempoMuerte == 0L) {
-            tiempoMuerte = ahoraMs;
+        long muerte = tiempoMuerteMs < 0L ? ahoraMs : tiempoMuerteMs;
+        // hay que esperar los 5 segundos de respawn
+        if (ahoraMs - muerte < TIEMPO_RESPAWN_MS) {
             return false;
         }
-        if (ahoraMs - tiempoMuerte < TIEMPO_RESPAWN_MS) {
-            return false;
-        }
-        setHP(HP_MAX);
+        // si ya pasaron 5 segundos se devuelve al spawn
+        hp = hpMax;
         incapacitado = false;
-        tiempoMuerte = 0L;
+        tiempoMuerteMs = -1L;
         invisible = false;
-        cooldownAux = 0L;
-        ultimaTecla = KeyEvent.VK_UNDEFINED;
-        cristales = 0;
         brillo = 0;
-        posicion = respawn == null ? new Posicion(1, 1) : respawn.copia();
-        recalcularVelocidad();
+        cristales = 0;
+        cooldownInicioMs = 0L;
+        paralizadoHastaMs = 0L;
+        limpiarEfectosTemporales();
+        posicion = spawnPoint == null ? new Posicion(1, 1) : spawnPoint.copia();
+        recalcularVelocidad(ahoraMs);
         limpiarEscudosAlMorir();
         return true;
     }
 
     public long getTiempoRestanteRespawnMs() {
-        if (!incapacitado || tiempoMuerte == 0L) {
+        return getTiempoRestanteRespawnMs(System.currentTimeMillis());
+    }
+
+    public long getTiempoRestanteRespawnMs(long ahoraMs) {
+        if (!incapacitado || tiempoMuerteMs < 0L) {
             return 0L;
         }
-        long transcurrido = System.currentTimeMillis() - tiempoMuerte;
+        long transcurrido = Math.max(0L, ahoraMs - tiempoMuerteMs);
         return Math.max(0L, TIEMPO_RESPAWN_MS - transcurrido);
     }
 
-    // ========================================
-    // TECLADO
-    // ========================================
-    @Override
-    public void keyPressed(KeyEvent e) {
-        if (e == null || incapacitado) {
+    // +++++++++++++++++++++++++++++++++++
+    // EFECTOS TEMPORALES Y PARALISIS
+    // +++++++++++++++++++++++++++++++++++
+
+    public void actualizarEfectos() {
+        actualizarEfectos(System.currentTimeMillis());
+    }
+
+    public void actualizarEfectos(long ahoraMs) {
+        // revisa si ya se acabo el tiempo de cada efecto
+        if (camuflajeHastaMs > 0L && ahoraMs >= camuflajeHastaMs) {
+            camuflajeHastaMs = 0L;
+            invisible = false;
+            brillo = cristales;
+        }
+        if (propulsorHastaMs > 0L && ahoraMs >= propulsorHastaMs) {
+            propulsorHastaMs = 0L;
+            incrementoPropulsor = 0;
+            recalcularVelocidad(ahoraMs);
+        }
+        if (supercargadoHastaMs > 0L && ahoraMs >= supercargadoHastaMs) {
+            supercargadoHastaMs = 0L;
+        }
+        if (cooldownInicioMs > 0L && !isSupercargado(ahoraMs)
+                && ahoraMs - cooldownInicioMs >= cooldownBaseMs) {
+            cooldownInicioMs = 0L;
+        }
+    }
+
+    public void aplicarPropulsor(int incremento, long duracionMs, long ahoraMs) {
+        if (incremento <= 0 || duracionMs <= 0L) {
             return;
         }
-        int tecla = e.getKeyCode();
-        switch (tecla) {
-            case KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D -> {
-                ultimaTecla = tecla;
-                aplicarMovimiento(tecla);
-            }
-            case KeyEvent.VK_E, KeyEvent.VK_F -> habilidad();
-            default -> {
-            }
+        if (isPropulsorActivo(ahoraMs)) {
+            incrementoPropulsor = Math.max(incrementoPropulsor, incremento);
+            propulsorHastaMs = Math.max(propulsorHastaMs, ahoraMs + duracionMs);
+        } else {
+            incrementoPropulsor = incremento;
+            propulsorHastaMs = ahoraMs + duracionMs;
+        }
+        recalcularVelocidad(ahoraMs);
+    }
+
+    public void aplicarSupercargador(long duracionMs, long ahoraMs) {
+        if (duracionMs <= 0L) {
+            return;
+        }
+        supercargadoHastaMs = Math.max(supercargadoHastaMs, ahoraMs + duracionMs);
+    }
+
+    public void aplicarCamuflaje(long duracionMs, long ahoraMs) {
+        if (duracionMs <= 0L) {
+            return;
+        }
+        camuflajeHastaMs = Math.max(camuflajeHastaMs, ahoraMs + duracionMs);
+        invisible = true;
+        brillo = 0;
+    }
+
+    public boolean isPropulsorActivo() {
+        return isPropulsorActivo(System.currentTimeMillis());
+    }
+
+    public boolean isPropulsorActivo(long ahoraMs) {
+        return propulsorHastaMs > ahoraMs && incrementoPropulsor > 0;
+    }
+
+    public boolean isSupercargado() {
+        return isSupercargado(System.currentTimeMillis());
+    }
+
+    public boolean isSupercargado(long ahoraMs) {
+        return supercargadoHastaMs > ahoraMs;
+    }
+
+    public boolean isCamuflajeActivo() {
+        return isCamuflajeActivo(System.currentTimeMillis());
+    }
+
+    public boolean isCamuflajeActivo(long ahoraMs) {
+        return camuflajeHastaMs > ahoraMs;
+    }
+
+    private void limpiarEfectosTemporales() {
+        propulsorHastaMs = 0L;
+        incrementoPropulsor = 0;
+        supercargadoHastaMs = 0L;
+        camuflajeHastaMs = 0L;
+    }
+
+    public void aplicarParalisis(long duracionMs, long ahoraMs) {
+        long fin = ahoraMs + Math.max(0L, duracionMs);
+        if (fin > paralizadoHastaMs) {
+            paralizadoHastaMs = fin;
         }
     }
 
-    @Override
-    public void keyReleased(KeyEvent e) {
+    public boolean estaParalizado() {
+        return estaParalizado(System.currentTimeMillis());
     }
 
-    @Override
-    public void keyTyped(KeyEvent e) {
+    public boolean estaParalizado(long ahoraMs) {
+        return paralizadoHastaMs > ahoraMs;
+    }
+
+    public long getTiempoRestanteParalisisMs(long ahoraMs) {
+        return Math.max(0L, paralizadoHastaMs - ahoraMs);
     }
 }
