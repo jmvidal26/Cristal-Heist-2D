@@ -7,9 +7,10 @@ package Interfaces;
 import Jugador_utils.Posicion;
 
 /**
+ * Interfaz para los personajes que se pueden mover.
  *
  * @author jesvid
  */
 public interface Movimiento {
-    public void Mover(Posicion pos);
+    public void mover(Posicion pos);
 }

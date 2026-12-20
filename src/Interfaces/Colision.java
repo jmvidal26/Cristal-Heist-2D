@@ -7,9 +7,10 @@ package Interfaces;
 import Jugador_utils.Posicion;
 
 /**
+ * Interfaz para saber si algo colisiona con una posicion.
  *
  * @author jesvid
  */
 public interface Colision {
-    public boolean Colisionar(Posicion pos);
+    public boolean colisionar(Posicion pos);
 }
