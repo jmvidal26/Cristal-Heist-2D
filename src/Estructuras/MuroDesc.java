@@ -1,0 +1,98 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package Estructuras;
+
+import Jugador_utils.Posicion;
+
+/**
+ * Seto destructible que suelta un power up random al romperse.
+ *
+ * @author jesvid
+ */
+public class MuroDesc extends Estructura {
+
+    private int hp;
+    private final int hpMax;
+    private boolean destruido;
+
+    public MuroDesc(Posicion posicion) {
+        this(posicion, 30);
+    }
+
+    public MuroDesc(Posicion posicion, int hpMax) {
+        super(posicion);
+        this.hpMax = Math.max(1, hpMax);
+        this.hp = this.hpMax;
+        this.destruido = false;
+        this.bloqueaPaso = true;
+        this.bloqueaVision = true;
+    }
+
+    public void recibirDano(int cantidad) {
+        if (destruido || cantidad <= 0) {
+            return;
+        }
+        hp = Math.max(0, hp - cantidad);
+        if (hp == 0) {
+            destruir();
+        }
+    }
+
+    public PowerUps destruirYSoltarBonus() {
+        destruir();
+        // hay 20% de que no suelte nada
+        double r = Math.random();
+        if (r < 0.20) {
+            return null;
+        }
+        double tipo = Math.random();
+        if (tipo < 0.25) {
+            return new PocionSalud(posicion);
+        }
+        if (tipo < 0.50) {
+            return new PropulsorVelocidad(posicion);
+        }
+        if (tipo < 0.75) {
+            return new Supercargador(posicion);
+        }
+        return new Camuflaje(posicion);
+    }
+
+    public void destruir() {
+        hp = 0;
+        destruido = true;
+        bloqueaPaso = false;
+        bloqueaVision = false;
+    }
+
+    public boolean isDanado() {
+        return !destruido && hp < hpMax;
+    }
+
+    public boolean isDestruido() {
+        return destruido;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getHpMax() {
+        return hpMax;
+    }
+
+    @Override
+    public boolean colisionar(Posicion pos) {
+        return !destruido && super.colisionar(pos);
+    }
+
+    @Override
+    public String getTipo() {
+        if (destruido) {
+            return "SUELO";
+        }
+        return isDanado() ? "SETO_DANADO" : "SETO";
+    }
+}

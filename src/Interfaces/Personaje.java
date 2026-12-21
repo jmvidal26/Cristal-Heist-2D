@@ -5,10 +5,12 @@
 package Interfaces;
 
 /**
+ * Interfaz general de un personaje de la arena.
  *
  * @author jesvid
  */
 public interface Personaje {
     public void ataque();
+
     public void recibirDano(int dano);
 }
