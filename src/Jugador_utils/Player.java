@@ -41,6 +41,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     protected long cooldown = 5000L;
     protected long cooldownAux = 0L;
     protected long tiempoMuerte = 0L;
+    protected long ultimoMovimientoMs = -10000L;
 
     protected String tipo = "Player";
     protected String direccion = DIR_ABAJO;
@@ -123,7 +124,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public Posicion getPosicion() {
-        return posicion;
+        return posicion == null ? null : posicion.copia();
     }
 
     public Posicion getPos() {
@@ -135,7 +136,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public Posicion getSpawnPoint() {
-        return respawn;
+        return respawn == null  ? null: respawn.copia();
     }
 
     public String getDireccion() {
@@ -312,7 +313,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     /**
-     * Alias conservado del metodo original del proyecto.
+     * Alias conservado 
      */
     public void Atacar() {
         ataque();
