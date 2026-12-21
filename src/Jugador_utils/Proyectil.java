@@ -1,15 +1,14 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Jugador_utils;
 
 import Interfaces.*;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Proyectil que disparan los personajes.
  *
  * @author jesvid
+ * @author emmjruiz
  */
 public class Proyectil implements Movimiento, Colision {
 
@@ -21,8 +20,9 @@ public class Proyectil implements Movimiento, Colision {
     private boolean perforante;
     private int recorrido;
     private boolean activo;
-    // con esto se sabe quien lo disparo y no se da dano a si mismo
+    private boolean recienCreado;
     private final int duenoId;
+    private final Set<Object> objetivosImpactados;
 
     public Proyectil(Posicion posicion, String direccion, int velocidad,
                      int alcance, int dano, boolean perforante) {
@@ -39,7 +39,9 @@ public class Proyectil implements Movimiento, Colision {
         this.perforante = perforante;
         this.recorrido = 0;
         this.activo = true;
+        this.recienCreado = true;
         this.duenoId = duenoId;
+        this.objetivosImpactados = new HashSet<>();
     }
 
     @Override
@@ -54,11 +56,31 @@ public class Proyectil implements Movimiento, Colision {
         return activo && posicion != null && posicion.equals(pos);
     }
 
+    public boolean isRecienCreado() {
+        return recienCreado;
+    }
+
+    public void marcarIniciado() {
+        this.recienCreado = false;
+        this.recorrido = 1;
+    }
+
+    public int getPasosPorTick() {
+        return Math.max(1, Math.min(3, velocidad / 10));
+    }
+
+    public boolean registrarImpacto(Object objetivo) {
+        return objetivo != null && objetivosImpactados.add(objetivo);
+    }
+
     public void avanzar() {
         if (!activo) {
             return;
         }
-        // avanzamos una casilla segun la direccion
+        if (recorrido >= alcance) {
+            activo = false;
+            return;
+        }
         int x = posicion.getX();
         int y = posicion.getY();
         if (Player.DIR_ARRIBA.equals(direccion)) {
@@ -72,13 +94,10 @@ public class Proyectil implements Movimiento, Colision {
         }
         posicion.setPosicion(x, y);
         recorrido++;
-        if (recorrido > alcance) {
-            activo = false;
-        }
     }
 
     public Posicion getPosicion() {
-        return posicion;
+        return posicion == null ? null : posicion.copia();
     }
 
     public String getDireccion() {
