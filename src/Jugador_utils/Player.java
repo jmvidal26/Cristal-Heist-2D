@@ -123,11 +123,11 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public Posicion getPosicion() {
-        return posicion;
+        return posicion == null ? null : posicion.copia();
     }
 
     public Posicion getSpawnPoint() {
-        return spawnPoint;
+        return getSpawnPoint() == null ? null : spawnPoint.copia();
     }
 
     public String getDireccion() {
@@ -279,6 +279,13 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         if (proyectil != null) {
             registrarProyectilPendiente(proyectil);
         }
+    }
+
+    /**
+     * Alias conservado del metodo original del proyecto.
+     */
+    public void Atacar() {
+        ataque();
     }
 
     @Override
