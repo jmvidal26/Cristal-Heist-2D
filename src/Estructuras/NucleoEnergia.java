@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Estructuras;
 
 import Jugador_utils.Cristal;
@@ -11,6 +7,7 @@ import Jugador_utils.Posicion;
  * Cornucopia del centro, genera cristales cada cierto tiempo.
  *
  * @author jesvid
+ * @author emmjruiz
  */
 public class NucleoEnergia extends Estructura {
 
@@ -32,8 +29,11 @@ public class NucleoEnergia extends Estructura {
     }
 
     public Cristal generarCristal(Posicion destino) {
-        // genera un cristal en el destino o donde esta la cornucopia
-        ultimaGeneracionMs = System.currentTimeMillis();
+        return generarCristal(destino, System.currentTimeMillis());
+    }
+
+    public Cristal generarCristal(Posicion destino, long ahoraMs) {
+        ultimaGeneracionMs = ahoraMs;
         Posicion spawn = destino == null ? posicion.copia() : destino.copia();
         return new Cristal(spawn, 1);
     }
