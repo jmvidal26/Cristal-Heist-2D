@@ -1,11 +1,13 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Jugador_utils;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * Heroe agil que coloca trampas en el mapa. Como maximo puede tener tres
- * trampas colocadas.
+ * Personaje saboteador, pone trampas en el mapa.
  *
  * @author jesvid
  */
@@ -17,23 +19,38 @@ public class Saboteador extends Player {
     public Saboteador() {
         super(10, 90, new Posicion(1, 1));
         this.tipo = "Saboteador";
-        this.cooldown = 5000L;
+        this.cooldownBaseMs = 5000L;
         this.trampasColocadas = new ArrayList<>();
         this.maxTrampas = 3;
     }
 
     @Override
     public void habilidad() {
+        // primero limpio las trampas que ya no sirven
+        purgarTrampasInactivas();
         if (!habilidadDisponible() || trampasColocadas.size() >= maxTrampas) {
             return;
         }
         Trampa trampa = new Trampa(celdaSiguiente(), 10, 15);
+        trampa.setDuenoId(duenoId);
         trampasColocadas.add(trampa);
         registrarTrampaPendiente(trampa);
         iniciarCooldownHabilidad();
     }
 
+    // quito de la lista las trampas que ya se activaron o rompieron
+    public void purgarTrampasInactivas() {
+        Iterator<Trampa> it = trampasColocadas.iterator();
+        while (it.hasNext()) {
+            Trampa trampa = it.next();
+            if (trampa == null || !trampa.isActiva() || trampa.getHp() <= 0) {
+                it.remove();
+            }
+        }
+    }
+
     public List<Trampa> getTrampasColocadas() {
+        purgarTrampasInactivas();
         return new ArrayList<>(trampasColocadas);
     }
 

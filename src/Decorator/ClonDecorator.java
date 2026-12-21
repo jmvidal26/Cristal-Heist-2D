@@ -1,12 +1,14 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Decorator;
 
 import Jugador_utils.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * Decorador de habilidad que invoca clones alrededor del jugador y despues
- * ejecuta la habilidad original del personaje envuelto.
+ * Decorador que crea clones alrededor del jugador cuando usa la habilidad.
  *
  * @author jesvid
  */
@@ -15,6 +17,7 @@ public class ClonDecorator extends HabilidadDecorator {
     private final int cantidadClones;
     private final int duracionClon;
     private int clonesActivos;
+    private long expiracionClonesMs;
     private final List<Posicion> posicionesClones;
 
     public ClonDecorator(Player player) {
@@ -26,20 +29,27 @@ public class ClonDecorator extends HabilidadDecorator {
         this.cantidadClones = Math.max(1, cantidadClones);
         this.duracionClon = Math.max(0, duracionClon);
         this.clonesActivos = 0;
+        this.expiracionClonesMs = 0L;
         this.posicionesClones = new ArrayList<>();
     }
 
     @Override
     public void habilidad() {
-        if (!habilidadDisponible()) {
+        habilidadEn(System.currentTimeMillis());
+    }
+
+    public void habilidadEn(long ahoraMs) {
+        if (!habilidadDisponible(ahoraMs)) {
             return;
         }
-        invocarClones();
+        invocarClones(ahoraMs);
         super.habilidad();
     }
 
-    private void invocarClones() {
+    private void invocarClones(long ahoraMs) {
         clonesActivos = cantidadClones;
+        // los clones duran hasta este tiempo, despues se quitan
+        expiracionClonesMs = ahoraMs + duracionClon;
         posicionesClones.clear();
         Posicion base = player.getPosicion();
         int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
@@ -47,6 +57,26 @@ public class ClonDecorator extends HabilidadDecorator {
             int[] offset = offsets[i % offsets.length];
             posicionesClones.add(new Posicion(base.getX() + offset[0], base.getY() + offset[1]));
         }
+    }
+
+    public void actualizarClones(long ahoraMs) {
+        // si ya paso el tiempo se borran los clones
+        if (clonesActivos > 0 && ahoraMs >= expiracionClonesMs) {
+            clonesActivos = 0;
+            expiracionClonesMs = 0L;
+            posicionesClones.clear();
+        }
+    }
+
+    @Override
+    public void actualizarEfectos() {
+        actualizarEfectos(System.currentTimeMillis());
+    }
+
+    @Override
+    public void actualizarEfectos(long ahoraMs) {
+        super.actualizarEfectos(ahoraMs);
+        actualizarClones(ahoraMs);
     }
 
     public int getCantidadClones() {

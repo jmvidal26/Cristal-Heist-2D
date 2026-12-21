@@ -1,12 +1,18 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package Jugador_utils;
 
 import java.util.Objects;
 
 /**
+ * Posicion en el mapa (x, y).
  *
  * @author jesvid
  */
 public class Posicion {
+    // coordenadas de la casilla en el mapa
     private int x;
     private int y;
 
@@ -28,10 +34,12 @@ public class Posicion {
         this.y = y;
     }
 
+    // devuelve una posicion nueva igual a esta
     public Posicion copia() {
         return new Posicion(x, y);
     }
 
+    // distancia en cuadritos, sirve para la IA de los guardias
     public int distanciaManhattan(Posicion otra) {
         if (otra == null) {
             return Integer.MAX_VALUE;
