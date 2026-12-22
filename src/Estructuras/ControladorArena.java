@@ -1,149 +1,370 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Estructuras;
 
-import Jugador_utils.*;
+import Excepciones.ArenaLlenaException;
+import Interfaces.Victoria;
+import Jugador_utils.Player;
+import Jugador_utils.Posicion;
 import Seleccion.Jugador;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Controla la partida en la arena: iniciar, mover, atacar y revisar si alguien gano.
+ * Controla la partida en la arena para hasta 3 jugadores simultaneos,
+ * soportando de forma polimorfica ModoExtraccion y ModoSupervivencia.
  *
  * @author jesvid
+ * @author emmjruiz
  */
 public class ControladorArena {
 
+    public static final int MAX_JUGADORES = 3;
     private static final long VENTANA_CAMINATA_MS = 220L;
 
     private final Laberinto arena;
-    private final ModoExtraccion modoExtraccion;
-    private Jugador jugador;
+    private Victoria modoJuego;
+    private final List<Jugador> jugadores;
+    private final List<Jugador> ganadores;
+    private final Map<Integer, Long> ultimoMovimientoPorJugador;
+
     private Jugador ganador;
-    private long ultimoMovimientoMs;
     private boolean activo;
+    private boolean partidaTerminada;
+    private String resultado;
 
     public ControladorArena() {
         this(Laberinto.getInstance(), new ModoExtraccion());
     }
 
-    public ControladorArena(Laberinto arena, ModoExtraccion modoExtraccion) {
+    public ControladorArena(Laberinto arena, Victoria modoJuego) {
         this.arena = arena == null ? Laberinto.getInstance() : arena;
-        this.modoExtraccion = modoExtraccion == null ? new ModoExtraccion() : modoExtraccion;
-        this.ultimoMovimientoMs = 0L;
+        this.modoJuego = modoJuego == null ? new ModoExtraccion() : modoJuego;
+        this.jugadores = new ArrayList<>();
+        this.ganadores = new ArrayList<>();
+        this.ultimoMovimientoPorJugador = new HashMap<>();
         this.activo = false;
+        this.partidaTerminada = false;
+        this.resultado = "EN_CURSO";
     }
 
-    public void iniciar(Jugador jugador) {
-        this.jugador = jugador;
-        this.ganador = null;
-        this.ultimoMovimientoMs = 0L;
-        this.arena.inicializarArena();
-        this.activo = jugador != null && jugador.getPlayer() != null;
-        if (activo) {
-            // si no hay spawns uso uno por defecto
-            Posicion spawn = arena.getSpawns().isEmpty()
-                    ? new Posicion(12, 4) : arena.getSpawns().get(0);
-            Player player = jugador.getPlayer();
-            player.setSpawnPoint(spawn);
-            player.setPosicion(spawn);
-            player.setDireccion(Player.DIR_ABAJO);
-        }
+    public synchronized void setModoJuego(Victoria modoJuego) {
+        this.modoJuego = modoJuego == null ? new ModoExtraccion() : modoJuego;
     }
 
-    public void detener() {
-        this.activo = false;
-    }
-
-    public void actualizar(long ahoraMs) {
-        if (!activo || jugador == null || jugador.getPlayer() == null || ganador != null) {
+    /**
+     * Inicio compatible con 1 solo jugador.
+     */
+    public synchronized void iniciar(Jugador jugador) {
+        if (jugador == null) {
+            configurarPartida(Collections.emptyList(), System.currentTimeMillis());
             return;
         }
-        Player player = jugador.getPlayer();
-        arena.actualizarArena(Collections.singletonList(player), ahoraMs);
-        arena.recogerObjetosEnCelda(player, ahoraMs);
+        configurarPartida(Collections.singletonList(jugador), System.currentTimeMillis());
+    }
 
-        // si el jugador esta en su salida deposita los cristales
-        for (Salidas salida : arena.getSalidas()) {
-            if (salida.getDuenoId() == jugador.getId()
-                    && salida.colisionar(player.getPosicion())) {
-                salida.depositarCristales(player);
+    /**
+     * Inicio multijugador (hasta 3 jugadores conectados).
+     */
+    public synchronized void iniciarMultijugador(List<Jugador> listaJugadores)
+            throws ArenaLlenaException {
+        iniciarMultijugador(listaJugadores, System.currentTimeMillis());
+    }
+
+    public synchronized void iniciarMultijugador(List<Jugador> listaJugadores, long ahoraMs)
+            throws ArenaLlenaException {
+        if (listaJugadores != null && listaJugadores.size() > MAX_JUGADORES) {
+            throw new ArenaLlenaException(
+                    "Solo se permiten hasta " + MAX_JUGADORES + " jugadores simultaneos.");
+        }
+        configurarPartida(listaJugadores, ahoraMs);
+    }
+
+    /**
+     * Permite agregar jugadores uno por uno desde la sala de espera (Red).
+     */
+    public synchronized void agregarJugador(Jugador jugador) throws ArenaLlenaException {
+        if (jugador == null || jugador.getPlayer() == null) {
+            return;
+        }
+        if (buscarJugadorPorId(jugador.getId()) != null) {
+            return;
+        }
+        if (jugadores.size() >= MAX_JUGADORES) {
+            throw new ArenaLlenaException(
+                    "La arena ya tiene el maximo de " + MAX_JUGADORES + " jugadores.");
+        }
+        int indice = jugadores.size();
+        posicionarJugador(jugador, indice);
+        jugadores.add(jugador);
+    }
+
+    private void configurarPartida(List<Jugador> listaJugadores, long ahoraMs) {
+        jugadores.clear();
+        ganadores.clear();
+        ultimoMovimientoPorJugador.clear();
+        ganador = null;
+        partidaTerminada = false;
+        resultado = "EN_CURSO";
+
+        arena.inicializarArena();
+        boolean esSupervivencia = (modoJuego instanceof ModoSupervivencia);
+        arena.setModoSupervivencia(esSupervivencia);
+
+        if (modoJuego instanceof ModoSupervivencia) {
+            ModoSupervivencia supervivencia = (ModoSupervivencia) modoJuego;
+            supervivencia.iniciar(ahoraMs);
+        }
+
+        if (listaJugadores != null) {
+            int indice = 0;
+            for (Jugador j : listaJugadores) {
+                if (j == null || j.getPlayer() == null || indice >= MAX_JUGADORES) {
+                    continue;
+                }
+                posicionarJugador(j, indice);
+                jugadores.add(j);
+                indice++;
             }
         }
 
-        // reviso si ya gano
-        Jugador vencedor = modoExtraccion.evaluar(
-                arena, Collections.singletonList(jugador), ahoraMs);
-        if (vencedor != null) {
-            ganador = vencedor;
+        activo = !jugadores.isEmpty();
+    }
+
+    private void posicionarJugador(Jugador jugador, int indice) {
+        List<Posicion> spawns = arena.getSpawns();
+        Posicion spawn = spawns.isEmpty()
+                ? new Posicion(12, 4)
+                : spawns.get(indice % spawns.size());
+
+        Player player = jugador.getPlayer();
+        player.setDuenoId(jugador.getId());
+        player.setIncapacitado(false);
+        player.setHp(player.getHpMax());
+        player.setCristales(0);
+        player.setBrillo(0);
+        player.setInvisible(false);
+        player.setSpawnPoint(spawn);
+        player.setPosicion(spawn);
+        player.setDireccion(Player.DIR_ABAJO);
+
+        // Sincroniza el dueno de la salida con el ID real del jugador
+        List<Salidas> salidas = arena.getSalidas();
+        if (indice < salidas.size()) {
+            salidas.get(indice).setDuenoId(jugador.getId());
         }
     }
 
-    public boolean mover(String direccion, long ahoraMs) {
-        if (!puedeJugar() || jugador.getPlayer() == null) {
+    public synchronized void detener() {
+        this.activo = false;
+    }
+
+    public synchronized void actualizar(long ahoraMs) {
+        if (!activo || jugadores.isEmpty() || partidaTerminada) {
+            return;
+        }
+
+        List<Player> playersActivos = new ArrayList<>();
+        for (Jugador j : jugadores) {
+            if (j != null && j.getPlayer() != null) {
+                playersActivos.add(j.getPlayer());
+            }
+        }
+
+        arena.actualizarArena(playersActivos, ahoraMs);
+
+        for (Jugador j : jugadores) {
+            Player player = j.getPlayer();
+            if (player == null) {
+                continue;
+            }
+            arena.recogerObjetosEnCelda(player, ahoraMs);
+
+            for (Salidas salida : arena.getSalidas()) {
+                if (salida.getDuenoId() == j.getId()
+                        && salida.colisionar(player.getPosicion())) {
+                    salida.depositarCristales(player);
+                }
+            }
+        }
+
+        evaluarCondicionFin(ahoraMs);
+    }
+
+    private void evaluarCondicionFin(long ahoraMs) {
+        if (modoJuego instanceof ModoSupervivencia) {
+            ModoSupervivencia supervivencia = (ModoSupervivencia) modoJuego;
+            Jugador representante = supervivencia.evaluar(arena, jugadores, ahoraMs);
+            ModoSupervivencia.Estado st = supervivencia.getEstado();
+            if (st == ModoSupervivencia.Estado.VICTORIA) {
+                ganador = representante;
+                ganadores.addAll(jugadores);
+                partidaTerminada = true;
+                resultado = "VICTORIA_SUPERVIVENCIA";
+            } else if (st == ModoSupervivencia.Estado.DERROTA_TIEMPO) {
+                partidaTerminada = true;
+                resultado = "DERROTA_TIEMPO";
+            } else if (st == ModoSupervivencia.Estado.DERROTA_NUCLEO) {
+                partidaTerminada = true;
+                resultado = "DERROTA_NUCLEO";
+            }
+            return;
+        }
+
+        if (modoJuego instanceof ModoExtraccion) {
+            ModoExtraccion extraccion = (ModoExtraccion) modoJuego;
+            Jugador vencedor = extraccion.evaluar(arena, jugadores, ahoraMs);
+            if (vencedor != null) {
+                ganador = vencedor;
+                ganadores.add(vencedor);
+                partidaTerminada = true;
+                resultado = "VICTORIA_EXTRACCION";
+            }
+            return;
+        }
+
+        Jugador vencedor = modoJuego.evaluar(arena, jugadores);
+        if (vencedor != null) {
+            ganador = vencedor;
+            ganadores.add(vencedor);
+            partidaTerminada = true;
+            resultado = "VICTORIA";
+        }
+    }
+
+    // Acciones multijugador dirigidas por ID
+    public synchronized boolean moverJugador(int jugadorId, String direccion, long ahoraMs) {
+        if (!puedeJugar()) {
             return false;
         }
-        boolean movido = arena.moverJugador(jugador.getPlayer(), direccion, ahoraMs);
+        Jugador j = buscarJugadorPorId(jugadorId);
+        if (j == null || j.getPlayer() == null) {
+            return false;
+        }
+        boolean movido = arena.moverJugador(j.getPlayer(), direccion, ahoraMs);
         if (movido) {
-            ultimoMovimientoMs = ahoraMs;
+            ultimoMovimientoPorJugador.put(jugadorId, ahoraMs);
         }
         return movido;
     }
 
-    public void atacar(long ahoraMs) {
-        if (!puedeJugar() || jugador.getPlayer() == null) {
+    public synchronized void atacarJugador(int jugadorId, long ahoraMs) {
+        if (!puedeJugar()) {
             return;
         }
-        Player player = jugador.getPlayer();
+        Jugador j = buscarJugadorPorId(jugadorId);
+        if (j == null || j.getPlayer() == null) {
+            return;
+        }
+        Player player = j.getPlayer();
         if (player.puedeActuar(ahoraMs)) {
             player.ataque();
         }
     }
 
-    public void usarHabilidad(long ahoraMs) {
-        if (!puedeJugar() || jugador.getPlayer() == null) {
+    public synchronized void usarHabilidadJugador(int jugadorId, long ahoraMs) {
+        if (!puedeJugar()) {
             return;
         }
-        Player player = jugador.getPlayer();
+        Jugador j = buscarJugadorPorId(jugadorId);
+        if (j == null || j.getPlayer() == null) {
+            return;
+        }
+        Player player = j.getPlayer();
         if (player.habilidadDisponible(ahoraMs)) {
-            player.habilidad();
+            player.habilidad(ahoraMs);
         }
     }
 
-    public boolean estaCaminando(long ahoraMs) {
-        return ultimoMovimientoMs > 0L && (ahoraMs - ultimoMovimientoMs) < VENTANA_CAMINATA_MS;
+    public synchronized boolean estaCaminando(int jugadorId, long ahoraMs) {
+        long ultimo = ultimoMovimientoPorJugador.getOrDefault(jugadorId, 0L);
+        return ultimo > 0L && (ahoraMs - ultimo) < VENTANA_CAMINATA_MS;
+    }
+
+    // Wrappers compatibles con llamadas anteriores de 1 solo jugador
+    public synchronized boolean mover(String direccion, long ahoraMs) {
+        return !jugadores.isEmpty() && moverJugador(jugadores.get(0).getId(), direccion, ahoraMs);
+    }
+
+    public synchronized void atacar(long ahoraMs) {
+        if (!jugadores.isEmpty()) {
+            atacarJugador(jugadores.get(0).getId(), ahoraMs);
+        }
+    }
+
+    public synchronized void usarHabilidad(long ahoraMs) {
+        if (!jugadores.isEmpty()) {
+            usarHabilidadJugador(jugadores.get(0).getId(), ahoraMs);
+        }
+    }
+
+    public synchronized boolean estaCaminando(long ahoraMs) {
+        return !jugadores.isEmpty() && estaCaminando(jugadores.get(0).getId(), ahoraMs);
+    }
+
+    public synchronized Jugador buscarJugadorPorId(int jugadorId) {
+        for (Jugador j : jugadores) {
+            if (j != null && j.getId() == jugadorId) {
+                return j;
+            }
+        }
+        return null;
     }
 
     private boolean puedeJugar() {
-        return activo && ganador == null;
+        return activo && !partidaTerminada;
     }
 
     public Laberinto getArena() {
         return arena;
     }
 
-    public Jugador getJugador() {
-        return jugador;
+    public synchronized List<Jugador> getJugadores() {
+        return new ArrayList<>(jugadores);
     }
 
-    public Player getPlayer() {
-        return jugador == null ? null : jugador.getPlayer();
+    public synchronized Jugador getJugador() {
+        return jugadores.isEmpty() ? null : jugadores.get(0);
     }
 
-    public Jugador getGanador() {
+    public synchronized Player getPlayer() {
+        return jugadores.isEmpty() ? null : jugadores.get(0).getPlayer();
+    }
+
+    public synchronized Jugador getGanador() {
         return ganador;
     }
 
-    public boolean isActivo() {
+    public synchronized List<Jugador> getGanadores() {
+        return new ArrayList<>(ganadores);
+    }
+
+    public synchronized boolean isActivo() {
         return activo;
     }
 
-    public boolean isPartidaTerminada() {
-        return ganador != null;
+    public synchronized boolean isPartidaTerminada() {
+        return partidaTerminada;
+    }
+
+    public synchronized boolean isVictoria() {
+        return partidaTerminada && !ganadores.isEmpty();
+    }
+
+    public synchronized String getResultado() {
+        return resultado;
+    }
+
+    public Victoria getModoJuego() {
+        return modoJuego;
     }
 
     public ModoExtraccion getModoExtraccion() {
-        return modoExtraccion;
+        return (modoJuego instanceof ModoExtraccion) ? (ModoExtraccion) modoJuego : null;
+    }
+
+    public ModoSupervivencia getModoSupervivencia() {
+        return (modoJuego instanceof ModoSupervivencia) ? (ModoSupervivencia) modoJuego : null;
     }
 }

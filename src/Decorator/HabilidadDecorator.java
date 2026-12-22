@@ -33,8 +33,8 @@ public abstract class HabilidadDecorator extends Player {
     // +++++++++++++++++++++++++++++++++++
 
     @Override
-    public void habilidad() {
-        player.habilidad();
+    public void habilidad(long ahoraMs) {
+        player.habilidad(ahoraMs);
     }
 
     @Override
