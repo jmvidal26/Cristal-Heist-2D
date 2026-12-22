@@ -55,12 +55,18 @@ public class Laberinto {
         }
         return instancia;
     }
+    //Constantes y atributos necesarios para modo supervivencia
+    
+    public static final int MAX_GUARDIAS_HORDA_VIVOS = 10;
+
+    private boolean modoSupervivencia = false;
+    private int indiceSpawnHorda = 0;
 
     // +++++++++++++++++++++++++++++++++++
     // INICIALIZAR ARENA
     // +++++++++++++++++++++++++++++++++++
 
-    public void inicializarArena() {
+    public synchronized void inicializarArena() {
         filas = 25;
         columnas = 25;
         tipoSuelo = new int[columnas][filas];
@@ -214,7 +220,7 @@ public class Laberinto {
         return x >= 0 && x < columnas && y >= 0 && y < filas;
     }
 
-    public boolean esTransitable(int x, int y) {
+    public synchronized boolean esTransitable(int x, int y) {
         if (!dentroDeLimites(x, y)) {
             return false;
         }
@@ -320,7 +326,7 @@ public class Laberinto {
     // +++++++++++++++++++++++++++++++++++
 
     // actualiza todo lo que pasa en la arena en cada tick
-    public void actualizarArena(List<Player> jugadoresActivos, long ahoraMs) {
+    public synchronized void actualizarArena(List<Player> jugadoresActivos, long ahoraMs) {
         // 1. la Cornucopia va soltando cristales
         if (cornucopia != null && cornucopia.listoParaGenerar(ahoraMs) && cristales.size() < 18) {
             int[][] slots = {{12, 10}, {14, 12}, {12, 14}, {10, 12}, {11, 11}, {13, 13}};
@@ -407,10 +413,14 @@ public class Laberinto {
             }
         }
 
-        // 4. que piensen los guardias
+        // 4. que piensen los guardias //Actualizacion de guardias para comportamiento de modo supervivencia
         for (Guardia g : guardias) {
+        if (modoSupervivencia) {
+            g.pensarSupervivencia(this, jugadoresActivos, ahoraMs);
+        } else {
             g.pensar(this, jugadoresActivos, ahoraMs);
         }
+}
 
         // 5. revisar si alguien piso una trampa
         Iterator<Trampa> itTr = trampas.iterator();
@@ -464,11 +474,11 @@ public class Laberinto {
         }
     }
 
-    public boolean moverJugador(Player jugador, String direccion) {
+    public synchronized boolean moverJugador(Player jugador, String direccion) {
         return moverJugador(jugador, direccion, System.currentTimeMillis());
     }
 
-    public boolean moverJugador(Player jugador, String direccion, long ahoraMs) {
+    public synchronized boolean moverJugador(Player jugador, String direccion, long ahoraMs) {
         if (jugador == null || !Player.esDireccionValida(direccion)) {
             return false;
         }
@@ -510,11 +520,11 @@ public class Laberinto {
         }
     }
 
-    public void recogerObjetosEnCelda(Player p) {
+    public synchronized void recogerObjetosEnCelda(Player p) {
         recogerObjetosEnCelda(p, System.currentTimeMillis());
     }
 
-    public void recogerObjetosEnCelda(Player p, long ahoraMs) {
+    public synchronized void recogerObjetosEnCelda(Player p, long ahoraMs) {
         if (p == null || p.isIncapacitado()) {
             return;
         }
@@ -593,5 +603,58 @@ public class Laberinto {
 
     public List<Posicion> getSpawns() {
         return new ArrayList<>(spawns);
+    }
+
+
+//Métodos necesarios para modo supervivencia 
+        public synchronized void setModoSupervivencia(boolean modoSupervivencia) {
+            this.modoSupervivencia = modoSupervivencia;
+    }
+
+    public synchronized boolean isModoSupervivencia() {
+        return modoSupervivencia;
+    }
+
+    public synchronized int contarGuardiasVivos() {
+        int vivos = 0;
+        for (Guardia g : guardias) {
+            if (g != null && g.isVivo()) {
+                vivos++;
+            }
+        }
+        return vivos;
+    }
+
+    public synchronized boolean generarGuardiaHorda() {
+        if (cornucopia == null || cornucopia.isDestruido()
+                || contarGuardiasVivos() >= MAX_GUARDIAS_HORDA_VIVOS) {
+            return false;
+        }
+        int[][] slots = {
+            {12, 3}, {12, 20},
+            {3, 10}, {21, 10},
+            {3, 14}, {21, 14}
+        };
+        for (int i = 0; i < slots.length; i++) {
+            int[] s = slots[(indiceSpawnHorda + i) % slots.length];
+            Posicion candidato = new Posicion(s[0], s[1]);
+            if (esTransitable(s[0], s[1]) && !hayGuardiaVivoEn(candidato)) {
+                Guardia guardia = new Guardia(candidato, (indiceSpawnHorda % 2) == 1);
+                guardia.setAsediaNucleo(true);
+                guardias.add(guardia);
+                indiceSpawnHorda = (indiceSpawnHorda + i + 1) % slots.length;
+                return true;
+            }
+        }
+            return false;
+    }
+
+    private boolean hayGuardiaVivoEn(Posicion pos) {
+    for (Guardia g : guardias) {
+        if (g != null && g.colisionar(pos)) {
+            return true;
+        }
+    }
+        return false;
     }
 }
