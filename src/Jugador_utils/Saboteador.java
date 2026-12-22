@@ -25,10 +25,10 @@ public class Saboteador extends Player {
     }
 
     @Override
-    public void habilidad() {
+    public void habilidad(long ahoraMs) {
         // primero limpio las trampas que ya no sirven
         purgarTrampasInactivas();
-        if (!habilidadDisponible() || trampasColocadas.size() >= maxTrampas) {
+        if (!habilidadDisponible(ahoraMs) || trampasColocadas.size() >= maxTrampas) {
             return;
         }
         Trampa trampa = new Trampa(celdaSiguiente(), 10, 15);

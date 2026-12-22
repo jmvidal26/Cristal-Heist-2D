@@ -336,7 +336,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         return 0;
     }
 
-    public abstract void habilidad();
+    public abstract void habilidad(long ahoraMs);
 
     public boolean habilidadDisponible() {
         return habilidadDisponible(System.currentTimeMillis());

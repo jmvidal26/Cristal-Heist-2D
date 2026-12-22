@@ -18,8 +18,8 @@ public class Tirador extends Player {
     }
 
     @Override
-    public void habilidad() {
-        if (!habilidadDisponible()) {
+    public void habilidad(long ahoraMs) {
+        if (!habilidadDisponible(ahoraMs)) {
             return;
         }
         // disparo especial mas rapido y que atraviesa
