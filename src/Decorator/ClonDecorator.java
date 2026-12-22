@@ -34,8 +34,8 @@ public class ClonDecorator extends HabilidadDecorator {
     }
 
     @Override
-    public void habilidad() {
-        habilidadEn(System.currentTimeMillis());
+    public void habilidad(long ahoraMs) {
+        habilidadEn(ahoraMs);
     }
 
     public void habilidadEn(long ahoraMs) {
@@ -43,7 +43,7 @@ public class ClonDecorator extends HabilidadDecorator {
             return;
         }
         invocarClones(ahoraMs);
-        super.habilidad();
+        super.habilidad(ahoraMs);
     }
 
     private void invocarClones(long ahoraMs) {

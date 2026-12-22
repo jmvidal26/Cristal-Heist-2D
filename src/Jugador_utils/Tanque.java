@@ -26,8 +26,8 @@ public class Tanque extends Player {
     }
 
     @Override
-    public void habilidad() {
-        if (!habilidadDisponible()) {
+    public void habilidad(long ahoraMs) {
+        if (!habilidadDisponible(ahoraMs)) {
             return;
         }
         // activa el escudo por 5 segundos
