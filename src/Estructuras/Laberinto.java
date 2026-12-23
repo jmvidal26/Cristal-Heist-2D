@@ -81,6 +81,7 @@ public class Laberinto {
         proyectiles.clear();
         trampas.clear();
         spawns.clear();
+        indiceSpawnHorda = 0;
 
         int cx = 12;
         int cy = 12;
@@ -170,14 +171,14 @@ public class Laberinto {
         Guardia g1 = new Guardia(new Posicion(8, 7), false);
         g1.agregarPuntoPatrulla(new Posicion(8, 7));
         g1.agregarPuntoPatrulla(new Posicion(16, 7));
-        g1.agregarPuntoPatrulla(new Posicion(16, 10));
-        g1.agregarPuntoPatrulla(new Posicion(8, 10));
+        g1.agregarPuntoPatrulla(new Posicion(16, 8));
+        g1.agregarPuntoPatrulla(new Posicion(8, 8));
 
         Guardia g2 = new Guardia(new Posicion(16, 17), true);
         g2.agregarPuntoPatrulla(new Posicion(16, 17));
         g2.agregarPuntoPatrulla(new Posicion(8, 17));
-        g2.agregarPuntoPatrulla(new Posicion(8, 14));
-        g2.agregarPuntoPatrulla(new Posicion(16, 14));
+        g2.agregarPuntoPatrulla(new Posicion(8, 16));
+        g2.agregarPuntoPatrulla(new Posicion(16, 16));
 
         Guardia g3 = new Guardia(new Posicion(12, 19), false);
         g3.agregarPuntoPatrulla(new Posicion(12, 19));
@@ -294,6 +295,9 @@ public class Laberinto {
                 && !padre[paso.getX()][paso.getY()].equals(origen)) {
             paso = padre[paso.getX()][paso.getY()];
         }
+        if (paso == null || !esTransitable(paso.getX(), paso.getY())) {
+            return origen;
+        }
         return paso;
     }
 
@@ -331,7 +335,8 @@ public class Laberinto {
         if (cornucopia != null && cornucopia.listoParaGenerar(ahoraMs) && cristales.size() < 18) {
             int[][] slots = {{12, 10}, {14, 12}, {12, 14}, {10, 12}, {11, 11}, {13, 13}};
             int idx = (int) ((ahoraMs / 1000L) % slots.length);
-            cristales.add(cornucopia.generarCristal(new Posicion(slots[idx][0], slots[idx][1])));
+            cristales.add(cornucopia.generarCristal(
+                    new Posicion(slots[idx][0], slots[idx][1]), ahoraMs));
         }
 
         // 2. efectos, cosas que genero cada jugador y respawn
@@ -358,7 +363,15 @@ public class Laberinto {
                 itPr.remove();
                 continue;
             }
-            pr.avanzar();
+            if (pr.isRecienCreado()) {
+                pr.marcarIniciado();
+            } else {
+                pr.avanzar();
+            }
+            if (!pr.isActivo()) {
+                itPr.remove();
+                continue;
+            }
             Posicion pos = pr.getPosicion();
             if (!dentroDeLimites(pos.getX(), pos.getY())) {
                 itPr.remove();
@@ -382,7 +395,7 @@ public class Laberinto {
 
             if (pr.isActivo()) {
                 for (Guardia g : guardias) {
-                    if (g.colisionar(pos)) {
+                    if (g.colisionar(pos) && pr.registrarImpacto(g)) {
                         g.recibirDano(pr.getDano());
                         if (!pr.isPerforante()) {
                             pr.desactivar();
@@ -399,7 +412,7 @@ public class Laberinto {
                     if (pr.getDuenoId() != 0 && pr.getDuenoId() == p.getDuenoId()) {
                         continue;
                     }
-                    if (pr.colisionar(p.getPosicion())) {
+                    if (pr.colisionar(p.getPosicion()) && pr.registrarImpacto(p)) {
                         p.recibirDano(pr.getDano(), ahoraMs);
                         if (!pr.isPerforante()) {
                             pr.desactivar();
@@ -498,7 +511,7 @@ public class Laberinto {
         } else if (Player.DIR_DERECHA.equals(direccion)) {
             nx++;
         }
-        romperSetoAlContacto(jugador, nx, ny);
+        romperSetoAlContacto(jugador, nx, ny, ahoraMs);
         if (!esTransitable(nx, ny)) {
             return false;
         }
@@ -508,7 +521,11 @@ public class Laberinto {
     }
 
     public void romperSetoAlContacto(Player player, int x, int y) {
-        if (player == null || !player.isEscudoActivo()) {
+        romperSetoAlContacto(player, x, y, System.currentTimeMillis());
+    }
+
+    public void romperSetoAlContacto(Player player, int x, int y, long ahoraMs) {
+        if (player == null || !player.isEscudoActivo(ahoraMs)) {
             return;
         }
         Estructura est = getEstructura(x, y);
@@ -532,7 +549,8 @@ public class Laberinto {
         while (itC.hasNext()) {
             Cristal c = itC.next();
             if (c.colisionar(p.getPosicion())) {
-                c.modificar(p);
+                c.modificar(p, ahoraMs);
+                p.recalcularVelocidad(ahoraMs);
                 itC.remove();
             }
         }
