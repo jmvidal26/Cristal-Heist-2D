@@ -17,6 +17,10 @@ public class ModoExtraccion implements Victoria {
 
     private final Map<Integer, Long> ultimoTickPorSalida = new HashMap<>();
 
+    public void reiniciar() {
+        ultimoTickPorSalida.clear();
+    }
+
     @Override
     public Jugador evaluar(Laberinto laberinto, List<Jugador> jugadores) {
         return evaluar(laberinto, jugadores, System.currentTimeMillis());
@@ -44,14 +48,16 @@ public class ModoExtraccion implements Victoria {
                     ultimoTickPorSalida.put(idSalida, ahoraMs);
                 } else {
                     long ultimoTick = ultimoTickPorSalida.getOrDefault(idSalida, ahoraMs);
-                    if ((ahoraMs - ultimoTick) >= 1000L) {
-                        ultimoTickPorSalida.put(idSalida, ahoraMs);
-                        int restante = salida.getCuentaRegresiva() - 1;
-                        if (restante <= 0) {
+                    long transcurrido = ahoraMs - ultimoTick;
+                    if (transcurrido >= 1000L) {
+                        long segundos = transcurrido / 1000L;
+                        ultimoTickPorSalida.put(idSalida, ultimoTick + segundos * 1000L);
+                        long restante = (long) salida.getCuentaRegresiva() - segundos;
+                        if (restante <= 0L) {
                             ultimoTickPorSalida.remove(idSalida);
                             return dueno;
                         }
-                        salida.iniciarCuentaRegresiva(restante);
+                        salida.iniciarCuentaRegresiva((int) restante);
                     }
                 }
             }

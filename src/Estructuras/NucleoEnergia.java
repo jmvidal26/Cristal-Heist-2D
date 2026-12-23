@@ -49,7 +49,14 @@ public class NucleoEnergia extends Estructura {
         return new Cristal(spawn, 1);
     }
 
+    public void sincronizarGeneracion(long ahoraMs) {
+        this.ultimaGeneracionMs = ahoraMs;
+    }
+
     public boolean listoParaGenerar(long ahoraMs) {
+        if (ahoraMs < ultimaGeneracionMs) {
+            ultimaGeneracionMs = ahoraMs;
+        }
         return activo && !isDestruido() && (ahoraMs - ultimaGeneracionMs) >= intervaloGeneracionMs;
     }
 

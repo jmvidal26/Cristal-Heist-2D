@@ -79,6 +79,14 @@ public class ClonDecorator extends HabilidadDecorator {
         actualizarClones(ahoraMs);
     }
 
+    @Override
+    public void reiniciarEstado(long ahoraMs) {
+        super.reiniciarEstado(ahoraMs);
+        clonesActivos = 0;
+        expiracionClonesMs = 0L;
+        posicionesClones.clear();
+    }
+
     public int getCantidadClones() {
         return cantidadClones;
     }
