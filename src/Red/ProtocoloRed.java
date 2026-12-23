@@ -58,7 +58,12 @@ public final class ProtocoloRed {
         if (linea == null) {
             return new String[0];
         }
-        return linea.split("\\|", -1);
+        int fin = linea.length();
+        while (fin > 0 && (linea.charAt(fin - 1) == '\r' || linea.charAt(fin - 1) == '\n')) {
+            fin--;
+        }
+        String limpia = (fin == linea.length()) ? linea : linea.substring(0, fin);
+        return limpia.split("\\|", -1);
     }
 
     public static String construirUnirse(String nombre, String clase, String decorador) {
