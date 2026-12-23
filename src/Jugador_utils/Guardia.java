@@ -105,7 +105,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
                 meta = rutaPatrulla.get(indicePatrulla);
             }
             Posicion siguiente = laberinto.siguientePasoBFS(posicion, meta);
-            if (siguiente != null && !siguiente.equals(posicion)) {
+            if (siguiente != null && !siguiente.equals(posicion)
+                    && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
                 mover(siguiente);
                 return true;
             }
@@ -147,7 +148,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
             return;
         }
         Posicion siguiente = laberinto.siguientePasoBFS(posicion, objetivo.getPosicion());
-        if (siguiente != null && !siguiente.equals(posicion)) {
+        if (siguiente != null && !siguiente.equals(posicion)
+                && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
             mover(siguiente);
             if (posicion.distanciaManhattan(objetivo.getPosicion()) <= 1) {
                 golpearYParalizar(objetivo, ahoraMs);
@@ -267,7 +269,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
             meta = rutaPatrulla.get(indicePatrulla);
         }
         Posicion siguiente = laberinto.siguientePasoBFS(posicion, meta);
-        if (siguiente != null && !siguiente.equals(posicion)) {
+        if (siguiente != null && !siguiente.equals(posicion)
+                && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
             mover(siguiente);
             return true;
         }
