@@ -127,7 +127,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public Posicion getSpawnPoint() {
-        return getSpawnPoint() == null ? null : spawnPoint.copia();
+        return spawnPoint == null ? null : spawnPoint.copia();
     }
 
     public String getDireccion() {
