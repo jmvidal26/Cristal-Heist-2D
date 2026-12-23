@@ -16,6 +16,7 @@ public class MuroDesc extends Estructura {
     private int hp;
     private final int hpMax;
     private boolean destruido;
+    private boolean bonusSoltado;
 
     public MuroDesc(Posicion posicion) {
         this(posicion, 30);
@@ -26,6 +27,7 @@ public class MuroDesc extends Estructura {
         this.hpMax = Math.max(1, hpMax);
         this.hp = this.hpMax;
         this.destruido = false;
+        this.bonusSoltado = false;
         this.bloqueaPaso = true;
         this.bloqueaVision = true;
     }
@@ -41,6 +43,10 @@ public class MuroDesc extends Estructura {
     }
 
     public PowerUps destruirYSoltarBonus() {
+        if (bonusSoltado) {
+            return null;
+        }
+        bonusSoltado = true;
         destruir();
         // hay 20% de que no suelte nada
         double r = Math.random();

@@ -18,6 +18,7 @@ import Jugador_utils.Trampa;
 import Seleccion.Jugador;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Instantanea (snapshot) del estado global de la arena que el servidor serializa
@@ -198,7 +199,7 @@ public class EstadoArena {
                 }
                 Player p = j.getPlayer();
                 Posicion pos = p.getPosicion();
-                items.add(String.format("%d,%s,%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d",
+                items.add(String.format(Locale.ROOT, "%d,%s,%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d",
                         j.getId(),
                         ProtocoloRed.limpiarTexto(j.getNombre()),
                         ProtocoloRed.limpiarTexto(j.getClase()),
@@ -206,7 +207,7 @@ public class EstadoArena {
                         p.getHp(), p.getHpMax(), p.getCristales(), p.getBrillo(),
                         p.isInvisible() ? 1 : 0,
                         p.isIncapacitado() ? 1 : 0,
-                        p.isEscudoActivo() ? 1 : 0,
+                        p.isEscudoActivo(ahoraMs) ? 1 : 0,
                         p.getTiempoRestanteRespawnMs(ahoraMs)));
             }
         }
@@ -221,7 +222,7 @@ public class EstadoArena {
                     continue;
                 }
                 Posicion pos = g.getPosicion();
-                items.add(String.format("%d,%d,%s,%s,%d,%d",
+                items.add(String.format(Locale.ROOT, "%d,%d,%s,%s,%d,%d",
                         pos.getX(), pos.getY(), g.getDireccion(),
                         g.getEstado(), g.getHp(), g.isVivo() ? 1 : 0));
             }
@@ -236,7 +237,7 @@ public class EstadoArena {
                 if (c == null || c.getPosicion() == null) {
                     continue;
                 }
-                items.add(String.format("%d,%d,%d",
+                items.add(String.format(Locale.ROOT, "%d,%d,%d",
                         c.getPosicion().getX(), c.getPosicion().getY(), c.getValor()));
             }
         }
@@ -250,7 +251,7 @@ public class EstadoArena {
                 if (pu == null || pu.isRecogido() || pu.getPosicion() == null) {
                     continue;
                 }
-                items.add(String.format("%d,%d,%s",
+                items.add(String.format(Locale.ROOT, "%d,%d,%s",
                         pu.getPosicion().getX(), pu.getPosicion().getY(),
                         ProtocoloRed.limpiarTexto(pu.getNombreSprite())));
             }
@@ -265,7 +266,7 @@ public class EstadoArena {
                 if (pr == null || !pr.isActivo() || pr.getPosicion() == null) {
                     continue;
                 }
-                items.add(String.format("%d,%d,%s,%d",
+                items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
                         pr.getPosicion().getX(), pr.getPosicion().getY(),
                         pr.getDireccion(), pr.isPerforante() ? 1 : 0));
             }
@@ -280,7 +281,7 @@ public class EstadoArena {
                 if (t == null || !t.isActiva() || t.getPosicion() == null) {
                     continue;
                 }
-                items.add(String.format("%d,%d,%s,%d",
+                items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
                         t.getPosicion().getX(), t.getPosicion().getY(),
                         ProtocoloRed.limpiarTexto(t.getTipo()), t.getDuenoId()));
             }
@@ -295,7 +296,7 @@ public class EstadoArena {
                 if (s == null || s.getPosicion() == null) {
                     continue;
                 }
-                items.add(String.format("%d,%d,%d,%d,%d,%d",
+                items.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%d,%d",
                         s.getDuenoId(), s.getPosicion().getX(), s.getPosicion().getY(),
                         s.getCristalesDepositados(), s.getCuentaRegresiva(),
                         s.isEnCuentaRegresiva() ? 1 : 0));
@@ -314,7 +315,7 @@ public class EstadoArena {
                         continue;
                     }
                     MuroDesc md = (MuroDesc) est;
-                    items.add(String.format("%d,%d,%s,%d", x, y, md.getTipo(), md.getHp()));
+                    items.add(String.format(Locale.ROOT, "%d,%d,%s,%d", x, y, md.getTipo(), md.getHp()));
                 }
             }
         }
@@ -330,7 +331,7 @@ public class EstadoArena {
                 }
                 ClonDecorator cd = (ClonDecorator) j.getPlayer();
                 for (Posicion pos : cd.getPosicionesClones()) {
-                    items.add(String.format("%d,%d,%s,%d",
+                    items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
                             pos.getX(), pos.getY(),
                             ProtocoloRed.limpiarTexto(j.getClase()), j.getId()));
                 }
