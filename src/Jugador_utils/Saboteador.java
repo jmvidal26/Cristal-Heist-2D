@@ -35,7 +35,13 @@ public class Saboteador extends Player {
         trampa.setDuenoId(duenoId);
         trampasColocadas.add(trampa);
         registrarTrampaPendiente(trampa);
-        iniciarCooldownHabilidad();
+        iniciarCooldownHabilidad(ahoraMs);
+    }
+
+    @Override
+    public void reiniciarEstado(long ahoraMs) {
+        super.reiniciarEstado(ahoraMs);
+        trampasColocadas.clear();
     }
 
     // quito de la lista las trampas que ya se activaron o rompieron
