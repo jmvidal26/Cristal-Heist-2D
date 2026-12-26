@@ -9,10 +9,11 @@ package Ui;
  *
  * @author cmrpuntos
  */
- 
+
 import javax.swing.*;
 import java.awt.*;
- 
+
 public class Ventana extends JFrame {
-  //Aquí el método que crea la ventana (define su titulo, resolución y propiedades, luego el resto lo procesará GestorPantallas
+  // Aquí el método que crea la ventana (define su titulo, resolución y
+  // propiedades, luego el resto lo procesará GestorPantallas
 }

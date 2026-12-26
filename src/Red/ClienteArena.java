@@ -55,17 +55,14 @@ public class ClienteArena {
             hiloEscucha.start();
 
             // Enviamos el comando UNIRSE con los datos elegidos
-            String mensajeUnirse = ProtocoloRed.CMD_UNIRSE
-                    + ProtocoloRed.SEP_CAMPO + nombre
-                    + ProtocoloRed.SEP_CAMPO + clase
-                    + ProtocoloRed.SEP_CAMPO + decorador;
+            String mensajeUnirse = ProtocoloRed.construirUnirse(nombre, clase, decorador);
             enviar(mensajeUnirse);
 
             return true;
         } catch (IOException e) {
             ultimoError = "No se pudo conectar al servidor: " + e.getMessage();
             System.out.println(ultimoError);
-            conectado = false;
+            cerrarSocket();
             return false;
         }
     }
@@ -155,7 +152,7 @@ public class ClienteArena {
         if (!conectado || !partidaIniciada) {
             return;
         }
-        enviar(ProtocoloRed.CMD_MOVER + ProtocoloRed.SEP_CAMPO + direccion);
+        enviar(ProtocoloRed.construirMover(direccion));
     }
 
     public void enviarAtaque() {
