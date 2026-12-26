@@ -38,3 +38,11 @@
 - `ModoExtraccion` descontaba solo 1 s por tick y no reiniciaba su estado entre partidas.
 - `atacarJugador()`, `setHp()` y `setIncapacitado()` usaban el reloj real en vez de `ahoraMs`; se añadieron sobrecargas temporales.
 - `Jugador.elegirPersonaje()` usaba `toUpperCase()` dependiente del locale.
+
+## Bugs detectados y corregidos (26-12-2026)
+
+- Se agregó la extensión `.java` a `ClienteArena`, `GestorPantallas`, `Ventana`, `Pantalla` y `PantTitulo` para que compilen con `javac`/NetBeans.
+- `Pantalla` y `PantTitulo` declaraban paquetes incorrectos (`Pantalla` y `Pantallas`); se unificaron en `Ui.Pantallas`.
+- `ClienteArena` concatenaba `UNIRSE` y `MOVER` sin sanitizar; ahora usa `ProtocoloRed.construirUnirse(...)` y `construirMover(...)`, y cierra el socket si falla `conectar(...)`.
+- `ServidorArena.enviarATodos()` ahora copia la lista de clientes fuera del lock, filtra sockets sin `UNIRSE` (`jugadorId != -1`), espera brevemente tras enviar `MSG_FIN` antes de cerrar y valida el puerto en `main()`.
+- `EstadoArena` y sus clases internas (`DatoJugador`, `DatoGuardia`, `DatoObjeto`, `DatoSalida`) ahora definen `serialVersionUID = 1L`.
