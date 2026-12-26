@@ -33,18 +33,14 @@ public class Tanque extends Player {
         // activa el escudo por 5 segundos
         escudoActivo = true;
         absorcionEscudo = absorcionMaxima;
-        finEscudoMs = System.currentTimeMillis() + DURACION_ESCUDO_MS;
-        iniciarCooldownHabilidad();
+        finEscudoMs = ahoraMs + DURACION_ESCUDO_MS;
+        iniciarCooldownHabilidad(ahoraMs);
     }
 
     @Override
     public void actualizarEfectos(long ahoraMs) {
         super.actualizarEfectos(ahoraMs);
         actualizarEscudo(ahoraMs);
-    }
-
-    private void actualizarEscudo() {
-        actualizarEscudo(System.currentTimeMillis());
     }
 
     private void actualizarEscudo(long ahoraMs) {
@@ -57,7 +53,12 @@ public class Tanque extends Player {
 
     @Override
     public int absorberDanoConEscudos(int cantidad) {
-        actualizarEscudo();
+        return absorberDanoConEscudos(cantidad, System.currentTimeMillis());
+    }
+
+    @Override
+    public int absorberDanoConEscudos(int cantidad, long ahoraMs) {
+        actualizarEscudo(ahoraMs);
         if (!escudoActivo || absorcionEscudo <= 0) {
             return cantidad;
         }
@@ -81,13 +82,23 @@ public class Tanque extends Player {
 
     @Override
     public boolean isEscudoActivo() {
-        actualizarEscudo();
+        return isEscudoActivo(System.currentTimeMillis());
+    }
+
+    @Override
+    public boolean isEscudoActivo(long ahoraMs) {
+        actualizarEscudo(ahoraMs);
         return escudoActivo;
     }
 
     @Override
     public int getAbsorcionEscudo() {
-        actualizarEscudo();
+        return getAbsorcionEscudo(System.currentTimeMillis());
+    }
+
+    @Override
+    public int getAbsorcionEscudo(long ahoraMs) {
+        actualizarEscudo(ahoraMs);
         return absorcionEscudo;
     }
 }

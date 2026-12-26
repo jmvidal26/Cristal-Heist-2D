@@ -34,6 +34,12 @@ public class Cristal implements Colision, Modificador {
         }
     }
 
+    public void modificar(Player player, long ahoraMs) {
+        if (player != null) {
+            player.agregarCristal(valor, ahoraMs);
+        }
+    }
+
     public Posicion getPosicion() {
         return posicion;
     }

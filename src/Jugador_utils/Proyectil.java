@@ -61,8 +61,10 @@ public class Proyectil implements Movimiento, Colision {
     }
 
     public void marcarIniciado() {
-        this.recienCreado = false;
-        this.recorrido = 1;
+        if (recienCreado) {
+            this.recienCreado = false;
+            this.recorrido = 1;
+        }
     }
 
     public int getPasosPorTick() {
@@ -94,6 +96,7 @@ public class Proyectil implements Movimiento, Colision {
         }
         posicion.setPosicion(x, y);
         recorrido++;
+        recienCreado = false;
     }
 
     public Posicion getPosicion() {

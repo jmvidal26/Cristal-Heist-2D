@@ -32,13 +32,17 @@ public class Salidas extends Estructura {
     }
 
     public int depositarCristales(Player player) {
+        return depositarCristales(player, System.currentTimeMillis());
+    }
+
+    public int depositarCristales(Player player, long ahoraMs) {
         if (player == null || player.isIncapacitado()) {
             return 0;
         }
         // le quito todos los cristales que tenga y los sumo a la salida
         int cantidad = player.getCristales();
         if (cantidad > 0) {
-            player.setCristales(0);
+            player.setCristales(0, ahoraMs);
             cristalesDepositados += cantidad;
         }
         return cantidad;
