@@ -3,7 +3,15 @@
     <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
     <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
         <group>
-            <file>file:/home/jesvid/NetBeansProjects/CrystalHeist2D/src/crystalheist2d/CrystalHeist2D.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Estructuras/Laberinto.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Red/EstadoArena.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Red/ProtocoloRed.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Seleccion/Jugador.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Seleccion/ModoSeleccion.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Interfaces/Controlable.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Excepciones/CrystalHeistException.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/crystalheist2d/CrystalHeist2D.java</file>
+            <file>file:/home/jesvid/Proyectos/Cristal-Heist-2D/src/Jugador_utils/Guardia.java</file>
         </group>
     </open-files>
 </project-private>
