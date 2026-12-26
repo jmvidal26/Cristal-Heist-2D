@@ -1,16 +1,18 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Jugador_utils;
 
 import Estructuras.Laberinto;
-import Interfaces.*;
-import java.util.*;
 import Estructuras.NucleoEnergia;
+import Interfaces.Colision;
+import Interfaces.Movimiento;
+import Interfaces.Personaje;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Agente de la Paz, camina por la arena, persigue y ataca a los tributos.
+ * Agente de la Paz (Guardia IA). Patrulla la arena usando busqueda de caminos,
+ * detecta tributos por campo de vision y por resplandor de cristales, pasa a
+ * persecucion aumentando su velocidad, paraliza y dana al contacto.
  *
  * @author jesvid
  */
@@ -21,7 +23,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
     public static final String ESTADO_ASEDIO = "ASEDIO";
     private static final long INTERVALO_ASEDIO_MS = 380L;
     private static final int DANO_NUCLEO = 15;
-
 
     private boolean asediaNucleo = false;
     private static final long INTERVALO_PATRULLA_MS = 430L;
@@ -69,14 +70,12 @@ public class Guardia implements Personaje, Movimiento, Colision {
         }
     }
 
-    // IA del guardia, aqui busca al tributo, lo persigue o patrulla
     public boolean pensar(Laberinto laberinto, List<Player> objetivos, long ahoraMs) {
         enMovimiento = false;
         if (!vivo || laberinto == null) {
             return false;
         }
 
-        // reviso si hay algun tributo que se vea
         Player presa = buscarObjetivoVisible(laberinto, objetivos);
         if (presa != null) {
             estado = ESTADO_PERSECUCION;
@@ -84,9 +83,9 @@ public class Guardia implements Personaje, Movimiento, Colision {
             estado = ESTADO_PATRULLAJE;
         }
 
-        // en persecucion se mueve mas rapido
         long intervaloMs = ESTADO_PERSECUCION.equals(estado)
-                ? INTERVALO_PERSECUCION_MS : INTERVALO_PATRULLA_MS;
+                ? INTERVALO_PERSECUCION_MS
+                : INTERVALO_PATRULLA_MS;
         if (ahoraMs - ultimoPasoMs < intervaloMs) {
             return false;
         }
@@ -97,7 +96,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
             return true;
         }
 
-        // si no ve a nadie sigue la ruta de patrulla
         if (!rutaPatrulla.isEmpty()) {
             Posicion meta = rutaPatrulla.get(indicePatrulla % rutaPatrulla.size());
             if (posicion.equals(meta)) {
@@ -105,7 +103,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
                 meta = rutaPatrulla.get(indicePatrulla);
             }
             Posicion siguiente = laberinto.siguientePasoBFS(posicion, meta);
-            if (siguiente != null && !siguiente.equals(posicion)) {
+            if (siguiente != null && !siguiente.equals(posicion)
+                    && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
                 mover(siguiente);
                 return true;
             }
@@ -123,7 +122,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
             if (p == null || p.isIncapacitado() || p.isInvisible()) {
                 continue;
             }
-            // mientras mas brillo tiene el tributo mas lejos se ve
             int radioDeteccion = vista + Math.min(7, p.getBrillo());
             int dist = posicion.distanciaManhattan(p.getPosicion());
             if (dist <= radioDeteccion && dist < menorDist) {
@@ -147,7 +145,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
             return;
         }
         Posicion siguiente = laberinto.siguientePasoBFS(posicion, objetivo.getPosicion());
-        if (siguiente != null && !siguiente.equals(posicion)) {
+        if (siguiente != null && !siguiente.equals(posicion)
+                && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
             mover(siguiente);
             if (posicion.distanciaManhattan(objetivo.getPosicion()) <= 1) {
                 golpearYParalizar(objetivo, ahoraMs);
@@ -156,7 +155,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
     }
 
     private void golpearYParalizar(Player objetivo, long ahoraMs) {
-        // no pega todo el rato, tiene un pequeno delay
         if (ahoraMs - ultimoGolpeMs < INTERVALO_GOLPE_MS) {
             return;
         }
@@ -166,10 +164,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
             objetivo.aplicarParalisis(1300L, ahoraMs);
         }
     }
-
-    // +++++++++++++++++++++++++++++++++++
-    // INTERFACES
-    // +++++++++++++++++++++++++++++++++++
 
     @Override
     public void mover(Posicion destino) {
@@ -197,7 +191,7 @@ public class Guardia implements Personaje, Movimiento, Colision {
 
     @Override
     public void ataque() {
-        // el ataque de verdad se hace en cazar() cuando golpea
+        // El ataque principal se ejecuta al colisionar en cazar().
     }
 
     @Override
@@ -267,7 +261,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
             meta = rutaPatrulla.get(indicePatrulla);
         }
         Posicion siguiente = laberinto.siguientePasoBFS(posicion, meta);
-        if (siguiente != null && !siguiente.equals(posicion)) {
+        if (siguiente != null && !siguiente.equals(posicion)
+                && laberinto.esTransitable(siguiente.getX(), siguiente.getY())) {
             mover(siguiente);
             return true;
         }
@@ -314,10 +309,6 @@ public class Guardia implements Personaje, Movimiento, Colision {
     public boolean colisionar(Posicion pos) {
         return vivo && posicion != null && posicion.equals(pos);
     }
-
-    // +++++++++++++++++++++++++++++++++++
-    // GETTERS
-    // +++++++++++++++++++++++++++++++++++
 
     public boolean isFemenino() {
         return femenino;

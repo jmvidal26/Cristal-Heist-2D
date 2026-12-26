@@ -43,7 +43,7 @@ public class Jugador {
         }
         this.clase = creado.getTipo();
         this.decorador = (nombreDecorador == null || nombreDecorador.trim().isEmpty())
-                ? ModoSeleccion.DEC_NINGUNO : nombreDecorador.trim().toUpperCase();
+                ? ModoSeleccion.DEC_NINGUNO : nombreDecorador.trim().toUpperCase(java.util.Locale.ROOT);
 
         // si pidieron el decorador de clon se envuelve el personaje
         if (ModoSeleccion.DEC_CLON.equals(this.decorador)) {

@@ -32,6 +32,7 @@ public class ControladorArena {
     private Jugador ganador;
     private boolean activo;
     private boolean partidaTerminada;
+    private boolean arenaPreparada;
     private String resultado;
 
     public ControladorArena() {
@@ -46,6 +47,7 @@ public class ControladorArena {
         this.ultimoMovimientoPorJugador = new HashMap<>();
         this.activo = false;
         this.partidaTerminada = false;
+        this.arenaPreparada = false;
         this.resultado = "EN_CURSO";
     }
 
@@ -88,6 +90,10 @@ public class ControladorArena {
         if (jugador == null || jugador.getPlayer() == null) {
             return;
         }
+        long ahoraMs = System.currentTimeMillis();
+        if (!arenaPreparada || partidaTerminada) {
+            prepararPartida(ahoraMs);
+        }
         if (buscarJugadorPorId(jugador.getId()) != null) {
             return;
         }
@@ -96,11 +102,12 @@ public class ControladorArena {
                     "La arena ya tiene el maximo de " + MAX_JUGADORES + " jugadores.");
         }
         int indice = jugadores.size();
-        posicionarJugador(jugador, indice);
+        posicionarJugador(jugador, indice, ahoraMs);
         jugadores.add(jugador);
+        activo = true;
     }
 
-    private void configurarPartida(List<Jugador> listaJugadores, long ahoraMs) {
+    private void prepararPartida(long ahoraMs) {
         jugadores.clear();
         ganadores.clear();
         ultimoMovimientoPorJugador.clear();
@@ -112,18 +119,33 @@ public class ControladorArena {
         boolean esSupervivencia = (modoJuego instanceof ModoSupervivencia);
         arena.setModoSupervivencia(esSupervivencia);
 
+        for (int i = 0; i < arena.getSalidas().size(); i++) {
+            arena.getSalidas().get(i).setDuenoId(Integer.MIN_VALUE + i);
+        }
+        if (arena.getCornucopia() != null) {
+            arena.getCornucopia().sincronizarGeneracion(ahoraMs);
+        }
+
         if (modoJuego instanceof ModoSupervivencia) {
             ModoSupervivencia supervivencia = (ModoSupervivencia) modoJuego;
             supervivencia.iniciar(ahoraMs);
+        } else if (modoJuego instanceof ModoExtraccion) {
+            ((ModoExtraccion) modoJuego).reiniciar();
         }
+        arenaPreparada = true;
+    }
+
+    private void configurarPartida(List<Jugador> listaJugadores, long ahoraMs) {
+        prepararPartida(ahoraMs);
 
         if (listaJugadores != null) {
             int indice = 0;
             for (Jugador j : listaJugadores) {
-                if (j == null || j.getPlayer() == null || indice >= MAX_JUGADORES) {
+                if (j == null || j.getPlayer() == null || indice >= MAX_JUGADORES
+                        || buscarJugadorPorId(j.getId()) != null) {
                     continue;
                 }
-                posicionarJugador(j, indice);
+                posicionarJugador(j, indice, ahoraMs);
                 jugadores.add(j);
                 indice++;
             }
@@ -132,19 +154,15 @@ public class ControladorArena {
         activo = !jugadores.isEmpty();
     }
 
-    private void posicionarJugador(Jugador jugador, int indice) {
+    private void posicionarJugador(Jugador jugador, int indice, long ahoraMs) {
         List<Posicion> spawns = arena.getSpawns();
         Posicion spawn = spawns.isEmpty()
                 ? new Posicion(12, 4)
                 : spawns.get(indice % spawns.size());
 
         Player player = jugador.getPlayer();
+        player.reiniciarEstado(ahoraMs);
         player.setDuenoId(jugador.getId());
-        player.setIncapacitado(false);
-        player.setHp(player.getHpMax());
-        player.setCristales(0);
-        player.setBrillo(0);
-        player.setInvisible(false);
         player.setSpawnPoint(spawn);
         player.setPosicion(spawn);
         player.setDireccion(Player.DIR_ABAJO);
@@ -184,7 +202,7 @@ public class ControladorArena {
             for (Salidas salida : arena.getSalidas()) {
                 if (salida.getDuenoId() == j.getId()
                         && salida.colisionar(player.getPosicion())) {
-                    salida.depositarCristales(player);
+                    salida.depositarCristales(player, ahoraMs);
                 }
             }
         }
@@ -259,7 +277,7 @@ public class ControladorArena {
         }
         Player player = j.getPlayer();
         if (player.puedeActuar(ahoraMs)) {
-            player.ataque();
+            player.ataque(ahoraMs);
         }
     }
 
@@ -278,8 +296,9 @@ public class ControladorArena {
     }
 
     public synchronized boolean estaCaminando(int jugadorId, long ahoraMs) {
-        long ultimo = ultimoMovimientoPorJugador.getOrDefault(jugadorId, 0L);
-        return ultimo > 0L && (ahoraMs - ultimo) < VENTANA_CAMINATA_MS;
+        Long ultimo = ultimoMovimientoPorJugador.get(jugadorId);
+        return ultimo != null && ahoraMs >= ultimo
+                && (ahoraMs - ultimo) < VENTANA_CAMINATA_MS;
     }
 
     // Wrappers compatibles con llamadas anteriores de 1 solo jugador

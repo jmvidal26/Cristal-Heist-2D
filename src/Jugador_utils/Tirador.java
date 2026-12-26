@@ -33,6 +33,6 @@ public class Tirador extends Player {
                 duenoId
         );
         registrarProyectilPendiente(perforante);
-        iniciarCooldownHabilidad();
+        iniciarCooldownHabilidad(ahoraMs);
     }
 }

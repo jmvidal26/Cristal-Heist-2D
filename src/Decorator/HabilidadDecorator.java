@@ -43,8 +43,18 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public void ataque(long ahoraMs) {
+        player.ataque(ahoraMs);
+    }
+
+    @Override
     public Proyectil disparar() {
         return player.disparar();
+    }
+
+    @Override
+    public Proyectil disparar(long ahoraMs) {
+        return player.disparar(ahoraMs);
     }
 
     @Override
@@ -63,6 +73,11 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public int absorberDanoConEscudos(int cantidad, long ahoraMs) {
+        return player.absorberDanoConEscudos(cantidad, ahoraMs);
+    }
+
+    @Override
     public void limpiarEscudosAlMorir() {
         player.limpiarEscudosAlMorir();
     }
@@ -73,8 +88,18 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public boolean isEscudoActivo(long ahoraMs) {
+        return player.isEscudoActivo(ahoraMs);
+    }
+
+    @Override
     public int getAbsorcionEscudo() {
         return player.getAbsorcionEscudo();
+    }
+
+    @Override
+    public int getAbsorcionEscudo(long ahoraMs) {
+        return player.getAbsorcionEscudo(ahoraMs);
     }
 
     @Override
@@ -113,6 +138,11 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public void agregarCristal(int valor, long ahoraMs) {
+        player.agregarCristal(valor, ahoraMs);
+    }
+
+    @Override
     public void curar(int cantidad) {
         player.curar(cantidad);
     }
@@ -130,6 +160,11 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public List<Cristal> derramarCristales() {
         return player.derramarCristales();
+    }
+
+    @Override
+    public List<Cristal> derramarCristales(long ahoraMs) {
+        return player.derramarCristales(ahoraMs);
     }
 
     @Override
@@ -228,6 +263,11 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public void setHp(int hp, long ahoraMs) {
+        player.setHp(hp, ahoraMs);
+    }
+
+    @Override
     public int getCristales() {
         return player.getCristales();
     }
@@ -235,6 +275,11 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public void setCristales(int cristales) {
         player.setCristales(cristales);
+    }
+
+    @Override
+    public void setCristales(int cristales, long ahoraMs) {
+        player.setCristales(cristales, ahoraMs);
     }
 
     @Override
@@ -320,6 +365,16 @@ public abstract class HabilidadDecorator extends Player {
     @Override
     public void setIncapacitado(boolean incapacitado) {
         player.setIncapacitado(incapacitado);
+    }
+
+    @Override
+    public void setIncapacitado(boolean incapacitado, long ahoraMs) {
+        player.setIncapacitado(incapacitado, ahoraMs);
+    }
+
+    @Override
+    public void reiniciarEstado(long ahoraMs) {
+        player.reiniciarEstado(ahoraMs);
     }
 
     @Override
