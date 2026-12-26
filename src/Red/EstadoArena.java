@@ -16,37 +16,34 @@ import Jugador_utils.Posicion;
 import Jugador_utils.Proyectil;
 import Jugador_utils.Trampa;
 import Seleccion.Jugador;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Instantanea (snapshot) del estado global de la arena que el servidor serializa
- * a texto y envia periodicamente a los clientes conectados.
+ * Guarda los datos actuales de la partida (posiciones, vidas, cristales, etc.)
+ * para enviarlos por red desde el servidor hacia los clientes.
  *
  * @author emmjruiz
  */
-public class EstadoArena {
+public class EstadoArena implements Serializable {
 
-
-    // DTOs LIGEROS PARA EL CLIENTE / VISTA
-
-
-    public static class DatoJugador {
-        public final int id;
-        public final String nombre;
-        public final String clase;
-        public final int x;
-        public final int y;
-        public final String direccion;
-        public final int hp;
-        public final int hpMax;
-        public final int cristales;
-        public final int brillo;
-        public final boolean invisible;
-        public final boolean incapacitado;
-        public final boolean escudoActivo;
-        public final long respawnMs;
+    // Clases pequeñas para guardar solo los datos que necesita dibujar el cliente
+    public static class DatoJugador implements Serializable {
+        public int id;
+        public String nombre;
+        public String clase;
+        public int x;
+        public int y;
+        public String direccion;
+        public int hp;
+        public int hpMax;
+        public int cristales;
+        public int brillo;
+        public boolean invisible;
+        public boolean incapacitado;
+        public boolean escudoActivo;
+        public long respawnMs;
 
         public DatoJugador(int id, String nombre, String clase, int x, int y, String direccion,
                            int hp, int hpMax, int cristales, int brillo, boolean invisible,
@@ -68,13 +65,13 @@ public class EstadoArena {
         }
     }
 
-    public static class DatoGuardia {
-        public final int x;
-        public final int y;
-        public final String direccion;
-        public final String estado;
-        public final int hp;
-        public final boolean vivo;
+    public static class DatoGuardia implements Serializable {
+        public int x;
+        public int y;
+        public String direccion;
+        public String estado;
+        public int hp;
+        public boolean vivo;
 
         public DatoGuardia(int x, int y, String direccion, String estado, int hp, boolean vivo) {
             this.x = x;
@@ -86,11 +83,11 @@ public class EstadoArena {
         }
     }
 
-    public static class DatoObjeto {
-        public final int x;
-        public final int y;
-        public final String tipo;
-        public final int extra;
+    public static class DatoObjeto implements Serializable {
+        public int x;
+        public int y;
+        public String tipo;
+        public int extra;
 
         public DatoObjeto(int x, int y, String tipo, int extra) {
             this.x = x;
@@ -100,13 +97,13 @@ public class EstadoArena {
         }
     }
 
-    public static class DatoSalida {
-        public final int duenoId;
-        public final int x;
-        public final int y;
-        public final int cristalesDepositados;
-        public final int cuentaRegresiva;
-        public final boolean enCuentaRegresiva;
+    public static class DatoSalida implements Serializable {
+        public int duenoId;
+        public int x;
+        public int y;
+        public int cristalesDepositados;
+        public int cuentaRegresiva;
+        public boolean enCuentaRegresiva;
 
         public DatoSalida(int duenoId, int x, int y, int cristalesDepositados,
                           int cuentaRegresiva, boolean enCuentaRegresiva) {
@@ -119,372 +116,202 @@ public class EstadoArena {
         }
     }
 
+    // Datos generales de la partida
+    private String modo;
+    private String resultado;
+    private int tiempoRestanteSeg;
+    private int cristalesEquipo;
+    private int metaEquipo;
+    private int nucleoHp;
+    private int nucleoHpMax;
 
-    // ESTADO GLOBAL DEL TICK
+    // Listas con los elementos que hay en el mapa en este momento
+    private ArrayList<DatoJugador> jugadores = new ArrayList<>();
+    private ArrayList<DatoGuardia> guardias = new ArrayList<>();
+    private ArrayList<DatoObjeto> cristales = new ArrayList<>();
+    private ArrayList<DatoObjeto> powerUps = new ArrayList<>();
+    private ArrayList<DatoObjeto> proyectiles = new ArrayList<>();
+    private ArrayList<DatoObjeto> trampas = new ArrayList<>();
+    private ArrayList<DatoSalida> salidas = new ArrayList<>();
+    private ArrayList<DatoObjeto> setos = new ArrayList<>();
+    private ArrayList<DatoObjeto> clones = new ArrayList<>();
 
-
-    private String modo = ProtocoloRed.MODO_EXTRACCION;
-    private String resultado = "EN_CURSO";
-    private int tiempoRestanteSeg = -1;
-    private int cristalesEquipo = 0;
-    private int metaEquipo = 0;
-    private int nucleoHp = NucleoEnergia.DEFAULT_HP_MAX;
-    private int nucleoHpMax = NucleoEnergia.DEFAULT_HP_MAX;
-
-    private final List<DatoJugador> jugadores = new ArrayList<>();
-    private final List<DatoGuardia> guardias = new ArrayList<>();
-    private final List<DatoObjeto> cristales = new ArrayList<>();
-    private final List<DatoObjeto> powerUps = new ArrayList<>();
-    private final List<DatoObjeto> proyectiles = new ArrayList<>();
-    private final List<DatoObjeto> trampas = new ArrayList<>();
-    private final List<DatoSalida> salidas = new ArrayList<>();
-    private final List<DatoObjeto> setos = new ArrayList<>();
-    private final List<DatoObjeto> clones = new ArrayList<>();
-
-
-    // SERIALIZAR (SERVIDOR -> TEXTO)
-
-
-    public static String serializar(ControladorArena controlador, long ahoraMs) {
+    // Toma los datos actuales del servidor para armar el paquete de red
+    public EstadoArena(ControladorArena controlador, long ahoraMs) {
         if (controlador == null) {
-            return ProtocoloRed.MSG_ESTADO;
+            return;
         }
+
         Laberinto arena = controlador.getArena();
         ModoSupervivencia sup = controlador.getModoSupervivencia();
 
-        String modo = (sup != null)
-                ? ProtocoloRed.MODO_SUPERVIVENCIA : ProtocoloRed.MODO_EXTRACCION;
-        String resultado = ProtocoloRed.limpiarTexto(controlador.getResultado());
-        int tiempoRestanteSeg = (sup != null) ? sup.getTiempoRestanteSeg(ahoraMs) : -1;
-        int cristalesEquipo = (sup != null) ? sup.getCristalesExtraidos() : 0;
-        int metaEquipo = (sup != null) ? sup.getMetaCristales() : 0;
+        if (sup != null) {
+            this.modo = ProtocoloRed.MODO_SUPERVIVENCIA;
+            this.tiempoRestanteSeg = sup.getTiempoRestanteSeg(ahoraMs);
+            this.cristalesEquipo = sup.getCristalesExtraidos();
+            this.metaEquipo = sup.getMetaCristales();
+        } else {
+            this.modo = ProtocoloRed.MODO_EXTRACCION;
+            this.tiempoRestanteSeg = -1;
+            this.cristalesEquipo = 0;
+            this.metaEquipo = 0;
+        }
+
+        this.resultado = controlador.getResultado();
 
         NucleoEnergia nucleo = arena.getCornucopia();
-        int nHp = (nucleo != null) ? nucleo.getHp() : 0;
-        int nHpMax = (nucleo != null) ? nucleo.getHpMax() : 0;
+        if (nucleo != null) {
+            this.nucleoHp = nucleo.getHp();
+            this.nucleoHpMax = nucleo.getHpMax();
+        }
 
-        return String.join(ProtocoloRed.SEP_CAMPO,
-                ProtocoloRed.MSG_ESTADO,
-                modo,
-                resultado,
-                String.valueOf(tiempoRestanteSeg),
-                String.valueOf(cristalesEquipo),
-                String.valueOf(metaEquipo),
-                String.valueOf(nHp),
-                String.valueOf(nHpMax),
-                serializarJugadores(controlador.getJugadores(), ahoraMs),
-                serializarGuardias(arena.getGuardias()),
-                serializarCristales(arena.getCristales()),
-                serializarPowerUps(arena.getPowerUps()),
-                serializarProyectiles(arena.getProyectiles()),
-                serializarTrampas(arena.getTrampas()),
-                serializarSalidas(arena.getSalidas()),
-                serializarSetos(arena),
-                serializarClones(controlador.getJugadores())
-        );
+        cargarJugadores(controlador.getJugadores(), ahoraMs);
+        cargarGuardias(arena.getGuardias());
+        cargarCristales(arena.getCristales());
+        cargarPowerUps(arena.getPowerUps());
+        cargarProyectiles(arena.getProyectiles());
+        cargarTrampas(arena.getTrampas());
+        cargarSalidas(arena.getSalidas());
+        cargarSetos(arena);
+        cargarClones(controlador.getJugadores());
     }
 
-    private static String unirOpcional(List<String> items) {
-        return items.isEmpty()
-                ? ProtocoloRed.VACIO
-                : String.join(ProtocoloRed.SEP_LISTA, items);
-    }
-
-    private static String serializarJugadores(List<Jugador> lista, long ahoraMs) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Jugador j : lista) {
-                if (j == null || j.getPlayer() == null) {
-                    continue;
-                }
+    private void cargarJugadores(List<Jugador> lista, long ahoraMs) {
+        if (lista == null) {
+            return;
+        }
+        for (Jugador j : lista) {
+            if (j != null && j.getPlayer() != null) {
                 Player p = j.getPlayer();
                 Posicion pos = p.getPosicion();
-                items.add(String.format(Locale.ROOT, "%d,%s,%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d",
-                        j.getId(),
-                        ProtocoloRed.limpiarTexto(j.getNombre()),
-                        ProtocoloRed.limpiarTexto(j.getClase()),
+                DatoJugador dato = new DatoJugador(
+                        j.getId(), j.getNombre(), j.getClase(),
                         pos.getX(), pos.getY(), p.getDireccion(),
                         p.getHp(), p.getHpMax(), p.getCristales(), p.getBrillo(),
-                        p.isInvisible() ? 1 : 0,
-                        p.isIncapacitado() ? 1 : 0,
-                        p.isEscudoActivo(ahoraMs) ? 1 : 0,
-                        p.getTiempoRestanteRespawnMs(ahoraMs)));
+                        p.isInvisible(), p.isIncapacitado(), p.isEscudoActivo(),
+                        p.getTiempoRestanteRespawnMs(ahoraMs)
+                );
+                jugadores.add(dato);
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarGuardias(List<Guardia> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Guardia g : lista) {
-                if (g == null || !g.isVivo()) {
-                    continue;
-                }
+    private void cargarGuardias(List<Guardia> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Guardia g : lista) {
+            if (g != null && g.isVivo()) {
                 Posicion pos = g.getPosicion();
-                items.add(String.format(Locale.ROOT, "%d,%d,%s,%s,%d,%d",
+                DatoGuardia dato = new DatoGuardia(
                         pos.getX(), pos.getY(), g.getDireccion(),
-                        g.getEstado(), g.getHp(), g.isVivo() ? 1 : 0));
+                        g.getEstado(), g.getHp(), g.isVivo()
+                );
+                guardias.add(dato);
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarCristales(List<Cristal> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Cristal c : lista) {
-                if (c == null || c.getPosicion() == null) {
-                    continue;
-                }
-                items.add(String.format(Locale.ROOT, "%d,%d,%d",
-                        c.getPosicion().getX(), c.getPosicion().getY(), c.getValor()));
+    private void cargarCristales(List<Cristal> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Cristal c : lista) {
+            if (c != null && c.getPosicion() != null) {
+                Posicion pos = c.getPosicion();
+                cristales.add(new DatoObjeto(pos.getX(), pos.getY(), "CRISTAL", c.getValor()));
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarPowerUps(List<PowerUps> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (PowerUps pu : lista) {
-                if (pu == null || pu.isRecogido() || pu.getPosicion() == null) {
-                    continue;
-                }
-                items.add(String.format(Locale.ROOT, "%d,%d,%s",
-                        pu.getPosicion().getX(), pu.getPosicion().getY(),
-                        ProtocoloRed.limpiarTexto(pu.getNombreSprite())));
+    private void cargarPowerUps(List<PowerUps> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (PowerUps pu : lista) {
+            if (pu != null && !pu.isRecogido() && pu.getPosicion() != null) {
+                Posicion pos = pu.getPosicion();
+                powerUps.add(new DatoObjeto(pos.getX(), pos.getY(), pu.getNombreSprite(), 0));
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarProyectiles(List<Proyectil> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Proyectil pr : lista) {
-                if (pr == null || !pr.isActivo() || pr.getPosicion() == null) {
-                    continue;
+    private void cargarProyectiles(List<Proyectil> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Proyectil pr : lista) {
+            if (pr != null && pr.isActivo() && pr.getPosicion() != null) {
+                Posicion pos = pr.getPosicion();
+                int perforante = 0;
+                if (pr.isPerforante()) {
+                    perforante = 1;
                 }
-                items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
-                        pr.getPosicion().getX(), pr.getPosicion().getY(),
-                        pr.getDireccion(), pr.isPerforante() ? 1 : 0));
+                proyectiles.add(new DatoObjeto(pos.getX(), pos.getY(), pr.getDireccion(), perforante));
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarTrampas(List<Trampa> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Trampa t : lista) {
-                if (t == null || !t.isActiva() || t.getPosicion() == null) {
-                    continue;
-                }
-                items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
-                        t.getPosicion().getX(), t.getPosicion().getY(),
-                        ProtocoloRed.limpiarTexto(t.getTipo()), t.getDuenoId()));
+    private void cargarTrampas(List<Trampa> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Trampa t : lista) {
+            if (t != null && t.isActiva() && t.getPosicion() != null) {
+                Posicion pos = t.getPosicion();
+                trampas.add(new DatoObjeto(pos.getX(), pos.getY(), t.getTipo(), t.getDuenoId()));
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarSalidas(List<Salidas> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Salidas s : lista) {
-                if (s == null || s.getPosicion() == null) {
-                    continue;
-                }
-                items.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%d,%d",
-                        s.getDuenoId(), s.getPosicion().getX(), s.getPosicion().getY(),
+    private void cargarSalidas(List<Salidas> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Salidas s : lista) {
+            if (s != null && s.getPosicion() != null) {
+                Posicion pos = s.getPosicion();
+                DatoSalida dato = new DatoSalida(
+                        s.getDuenoId(), pos.getX(), pos.getY(),
                         s.getCristalesDepositados(), s.getCuentaRegresiva(),
-                        s.isEnCuentaRegresiva() ? 1 : 0));
+                        s.isEnCuentaRegresiva()
+                );
+                salidas.add(dato);
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarSetos(Laberinto arena) {
-        List<String> items = new ArrayList<>();
+    private void cargarSetos(Laberinto arena) {
         for (int y = 0; y < arena.getFilas(); y++) {
             for (int x = 0; x < arena.getColumnas(); x++) {
                 Estructura est = arena.getEstructura(x, y);
                 if (est instanceof MuroDesc) {
+                    // Si el muro es doble, lo guardamos solo una vez desde su casilla origen
                     if (arena.esParteDeBloqueDoble(x, y) && !arena.esOrigenBloqueDoble(x, y)) {
                         continue;
                     }
                     MuroDesc md = (MuroDesc) est;
-                    items.add(String.format(Locale.ROOT, "%d,%d,%s,%d", x, y, md.getTipo(), md.getHp()));
+                    setos.add(new DatoObjeto(x, y, md.getTipo(), md.getHp()));
                 }
             }
         }
-        return unirOpcional(items);
     }
 
-    private static String serializarClones(List<Jugador> lista) {
-        List<String> items = new ArrayList<>();
-        if (lista != null) {
-            for (Jugador j : lista) {
-                if (j == null || !(j.getPlayer() instanceof ClonDecorator)) {
-                    continue;
-                }
+    private void cargarClones(List<Jugador> lista) {
+        if (lista == null) {
+            return;
+        }
+        for (Jugador j : lista) {
+            if (j != null && j.getPlayer() instanceof ClonDecorator) {
                 ClonDecorator cd = (ClonDecorator) j.getPlayer();
                 for (Posicion pos : cd.getPosicionesClones()) {
-                    items.add(String.format(Locale.ROOT, "%d,%d,%s,%d",
-                            pos.getX(), pos.getY(),
-                            ProtocoloRed.limpiarTexto(j.getClase()), j.getId()));
+                    clones.add(new DatoObjeto(pos.getX(), pos.getY(), j.getClase(), j.getId()));
                 }
             }
         }
-        return unirOpcional(items);
     }
 
-
-    // DESERIALIZAR (TEXTO -> CLIENTE)
-
-
-    public static EstadoArena deserializar(String linea) {
-        EstadoArena estado = new EstadoArena();
-        String[] partes = ProtocoloRed.dividirCampos(linea);
-        if (partes.length < 17 || !ProtocoloRed.MSG_ESTADO.equals(partes[0])) {
-            return estado;
-        }
-
-        estado.modo = partes[1];
-        estado.resultado = partes[2];
-        estado.tiempoRestanteSeg = parseInt(partes[3], -1);
-        estado.cristalesEquipo = parseInt(partes[4], 0);
-        estado.metaEquipo = parseInt(partes[5], 0);
-        estado.nucleoHp = parseInt(partes[6], 0);
-        estado.nucleoHpMax = parseInt(partes[7], 0);
-
-        cargarJugadores(estado, partes[8]);
-        cargarGuardias(estado, partes[9]);
-        cargarObjetosSimple(estado.cristales, partes[10], "CRISTAL");
-        cargarPowerUps(estado.powerUps, partes[11]);
-        cargarObjetosConExtra(estado.proyectiles, partes[12]);
-        cargarObjetosConExtra(estado.trampas, partes[13]);
-        cargarSalidas(estado, partes[14]);
-        cargarObjetosConExtra(estado.setos, partes[15]);
-        cargarObjetosConExtra(estado.clones, partes[16]);
-
-        return estado;
-    }
-
-    private static void cargarJugadores(EstadoArena estado, String bloque) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 14) {
-                estado.jugadores.add(new DatoJugador(
-                        parseInt(d[0], 0), d[1], d[2],
-                        parseInt(d[3], 0), parseInt(d[4], 0), d[5],
-                        parseInt(d[6], 0), parseInt(d[7], 100),
-                        parseInt(d[8], 0), parseInt(d[9], 0),
-                        "1".equals(d[10]), "1".equals(d[11]),
-                        "1".equals(d[12]), parseLong(d[13], 0L)
-                ));
-            }
-        }
-    }
-
-    private static void cargarGuardias(EstadoArena estado, String bloque) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 6) {
-                estado.guardias.add(new DatoGuardia(
-                        parseInt(d[0], 0), parseInt(d[1], 0),
-                        d[2], d[3], parseInt(d[4], 0), "1".equals(d[5])
-                ));
-            }
-        }
-    }
-
-    private static void cargarObjetosSimple(List<DatoObjeto> destino, String bloque, String tipo) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 3) {
-                destino.add(new DatoObjeto(
-                        parseInt(d[0], 0), parseInt(d[1], 0), tipo, parseInt(d[2], 1)
-                ));
-            }
-        }
-    }
-
-    private static void cargarPowerUps(List<DatoObjeto> destino, String bloque) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 3) {
-                destino.add(new DatoObjeto(parseInt(d[0], 0), parseInt(d[1], 0), d[2], 0));
-            }
-        }
-    }
-
-    private static void cargarObjetosConExtra(List<DatoObjeto> destino, String bloque) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 4) {
-                destino.add(new DatoObjeto(
-                        parseInt(d[0], 0), parseInt(d[1], 0), d[2], parseInt(d[3], 0)
-                ));
-            }
-        }
-    }
-
-    private static void cargarSalidas(EstadoArena estado, String bloque) {
-        if (esVacio(bloque)) {
-            return;
-        }
-        for (String item : bloque.split(ProtocoloRed.SEP_LISTA)) {
-            String[] d = item.split(",", -1);
-            if (d.length >= 6) {
-                estado.salidas.add(new DatoSalida(
-                        parseInt(d[0], 0), parseInt(d[1], 0), parseInt(d[2], 0),
-                        parseInt(d[3], 0), parseInt(d[4], 0), "1".equals(d[5])
-                ));
-            }
-        }
-    }
-
-    private static boolean esVacio(String s) {
-        return s == null || s.isEmpty() || ProtocoloRed.VACIO.equals(s);
-    }
-
-    private static int parseInt(String s, int defecto) {
-        try {
-            return Integer.parseInt(s);
-        } catch (NumberFormatException ex) {
-            return defecto;
-        }
-    }
-
-    private static long parseLong(String s, long defecto) {
-        try {
-            return Long.parseLong(s);
-        } catch (NumberFormatException ex) {
-            return defecto;
-        }
-    }
-
-
-    // GETTERS
-
-
+    // Getters
     public String getModo() {
         return modo;
     }
@@ -513,39 +340,39 @@ public class EstadoArena {
         return nucleoHpMax;
     }
 
-    public List<DatoJugador> getJugadores() {
-        return new ArrayList<>(jugadores);
+    public ArrayList<DatoJugador> getJugadores() {
+        return jugadores;
     }
 
-    public List<DatoGuardia> getGuardias() {
-        return new ArrayList<>(guardias);
+    public ArrayList<DatoGuardia> getGuardias() {
+        return guardias;
     }
 
-    public List<DatoObjeto> getCristales() {
-        return new ArrayList<>(cristales);
+    public ArrayList<DatoObjeto> getCristales() {
+        return cristales;
     }
 
-    public List<DatoObjeto> getPowerUps() {
-        return new ArrayList<>(powerUps);
+    public ArrayList<DatoObjeto> getPowerUps() {
+        return powerUps;
     }
 
-    public List<DatoObjeto> getProyectiles() {
-        return new ArrayList<>(proyectiles);
+    public ArrayList<DatoObjeto> getProyectiles() {
+        return proyectiles;
     }
 
-    public List<DatoObjeto> getTrampas() {
-        return new ArrayList<>(trampas);
+    public ArrayList<DatoObjeto> getTrampas() {
+        return trampas;
     }
 
-    public List<DatoSalida> getSalidas() {
-        return new ArrayList<>(salidas);
+    public ArrayList<DatoSalida> getSalidas() {
+        return salidas;
     }
 
-    public List<DatoObjeto> getSetos() {
-        return new ArrayList<>(setos);
+    public ArrayList<DatoObjeto> getSetos() {
+        return setos;
     }
 
-    public List<DatoObjeto> getClones() {
-        return new ArrayList<>(clones);
+    public ArrayList<DatoObjeto> getClones() {
+        return clones;
     }
 }
