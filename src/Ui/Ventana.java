@@ -7,13 +7,30 @@ package Ui;
 
 /**
  *
+ * Crea la ventana "base" para todo lo que se muestra en pantalla. Se debe instanciar en Main.
+ * 
  * @author cmrpuntos
  */
 
-import javax.swing.*;
-import java.awt.*;
-
+import javax.swing.JFrame;
+import Ui.*;
+ 
 public class Ventana extends JFrame {
-  // Aquí el método que crea la ventana (define su titulo, resolución y
-  // propiedades, luego el resto lo procesará GestorPantallas
+  
+  public Ventana(){
+    this.setTitle("Crystal Heist 2D");
+    this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    this.setResizable(false);
+    this.setSize(720,576);
+
+    //ImageIcon icono = new ImageIcon("ico.png"); //Cuando se incluya el icono de la ventana en /Graficos/
+    //this.setIconImage(icono.getImage());
+
+    //Inicializamos la sesion y el gestor únicos
+    SesionPartida sesion = new SesionPartida();
+    GestorPantallas gestor = new GestorPantallas();
+
+    this.setVisible(true);
+  }
+
 }
