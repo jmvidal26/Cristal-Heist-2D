@@ -6,9 +6,14 @@
 package Ui;
 
 /**
+ * Controla el cardLayout, alterna entre pantallas
  *
  * @author cmrpuntos
  */
-public interface GestorPantallas {
-  //Something...
+import Ui.Pantallas.*;
+import javax.swing.*;
+import java.awt.*;
+
+public class GestorPantallas {
+  //Siguiente
 }
