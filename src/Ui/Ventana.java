@@ -5,15 +5,15 @@
  */
 package Ui;
 
+import javax.swing.*;
+import java.awt.*;
+
 /**
  *
  * @author cmrpuntos
  */
-
-import javax.swing.*;
-import java.awt.*;
-
 public class Ventana extends JFrame {
+    private static final long serialVersionUID = 1L;
   // Aquí el método que crea la ventana (define su titulo, resolución y
   // propiedades, luego el resto lo procesará GestorPantallas
 }

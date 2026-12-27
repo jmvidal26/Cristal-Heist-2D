@@ -25,8 +25,7 @@ public class Guardia implements Personaje, Movimiento, Colision {
     private static final int DANO_NUCLEO = 15;
 
     private boolean asediaNucleo = false;
-    private static final long INTERVALO_PATRULLA_MS = 430L;
-    private static final long INTERVALO_PERSECUCION_MS = 240L;
+    private static final long BASE_VEL_GUARDIA_MS = 1440L;
     private static final long INTERVALO_GOLPE_MS = 950L;
 
     private final boolean femenino;
@@ -84,8 +83,8 @@ public class Guardia implements Personaje, Movimiento, Colision {
         }
 
         long intervaloMs = ESTADO_PERSECUCION.equals(estado)
-                ? INTERVALO_PERSECUCION_MS
-                : INTERVALO_PATRULLA_MS;
+                ? Math.max(100L, BASE_VEL_GUARDIA_MS / Math.max(1, velocidadPersecucion))
+                : Math.max(100L, BASE_VEL_GUARDIA_MS / Math.max(1, velocidadPatrulla));
         if (ahoraMs - ultimoPasoMs < intervaloMs) {
             return false;
         }
@@ -233,11 +232,11 @@ public class Guardia implements Personaje, Movimiento, Colision {
 
     long intervaloMs;
     if (ESTADO_PERSECUCION.equals(estado)) {
-        intervaloMs = INTERVALO_PERSECUCION_MS;
+        intervaloMs = Math.max(100L, BASE_VEL_GUARDIA_MS / Math.max(1, velocidadPersecucion));
     } else if (ESTADO_ASEDIO.equals(estado)) {
         intervaloMs = INTERVALO_ASEDIO_MS;
     } else {
-        intervaloMs = INTERVALO_PATRULLA_MS;
+        intervaloMs = Math.max(100L, BASE_VEL_GUARDIA_MS / Math.max(1, velocidadPatrulla));
     }
 
     if (ahoraMs - ultimoPasoMs < intervaloMs) {
