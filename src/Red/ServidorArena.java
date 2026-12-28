@@ -228,9 +228,22 @@ public class ServidorArena {
                 }
             }
             enviarATodos(ProtocoloRed.construirSala(jugadores.size(), MAX_JUGADORES, obtenerNombresSala()));
-        } else if (partidaIniciada && clientes.isEmpty()) {
-            System.out.println("No quedan jugadores conectados. Cerrando servidor.");
-            detener();
+        } else if (partidaIniciada) {
+            if (cliente.getJugadorId() != -1) {
+                for (int i = 0; i < jugadores.size(); i++) {
+                    if (jugadores.get(i).getId() == cliente.getJugadorId()) {
+                        jugadores.remove(i);
+                        break;
+                    }
+                }
+                if (controlador != null) {
+                    controlador.desconectarJugador(cliente.getJugadorId(), System.currentTimeMillis());
+                }
+            }
+            if (clientes.isEmpty()) {
+                System.out.println("No quedan jugadores conectados. Cerrando servidor.");
+                detener();
+            }
         }
     }
 

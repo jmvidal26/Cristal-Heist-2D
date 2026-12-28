@@ -331,6 +331,28 @@ public class ControladorArena {
         return null;
     }
 
+    public synchronized void desconectarJugador(int jugadorId, long ahoraMs) {
+        Jugador j = buscarJugadorPorId(jugadorId);
+        if (j == null) {
+            return;
+        }
+        Player p = j.getPlayer();
+        if (p != null) {
+            arena.colocarCristalesDerramados(p.derramarCristales(ahoraMs), p.getPosicion());
+        }
+        for (Salidas salida : arena.getSalidas()) {
+            if (salida.getDuenoId() == jugadorId) {
+                salida.cancelarCuentaRegresiva();
+            }
+        }
+        j.salir();
+        jugadores.remove(j);
+        ultimoMovimientoPorJugador.remove(jugadorId);
+        if (jugadores.isEmpty()) {
+            activo = false;
+        }
+    }
+
     private boolean puedeJugar() {
         return activo && !partidaTerminada;
     }

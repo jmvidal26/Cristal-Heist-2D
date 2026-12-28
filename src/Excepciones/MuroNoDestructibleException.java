@@ -11,6 +11,8 @@ package Excepciones;
  */
 public class MuroNoDestructibleException extends CrystalHeistException {
 
+    private static final long serialVersionUID = 1L;
+
     public MuroNoDestructibleException(String mensaje) {
         super("MURO_NO_DESTRUCTIBLE", mensaje);
     }

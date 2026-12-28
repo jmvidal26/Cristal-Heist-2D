@@ -48,8 +48,10 @@ public class Jugador {
         // si pidieron el decorador de clon se envuelve el personaje
         if (ModoSeleccion.DEC_CLON.equals(this.decorador)) {
             this.player = new ClonDecorator(creado);
-        } else {
+        } else if (ModoSeleccion.DEC_NINGUNO.equals(this.decorador)) {
             this.player = creado;
+        } else {
+            throw new DatosInvalidosException("Decorador no reconocido: " + this.decorador);
         }
         this.player.setDuenoId(this.id);
         return this.player;
