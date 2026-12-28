@@ -7,6 +7,8 @@ package Ui;
 
 import Seleccion.Jugador;
 import Red.ProtocoloRed;
+import Red.ClienteArena;
+import Red.ServidorArena;
 
 /**
  * Clase necesaria para llevar entre pantallas la información de la partida actual
@@ -23,6 +25,8 @@ public class SesionPartida {
     private String modoJuego;
     private String resultadoFinal;
     private String nombreGanador;
+    private ClienteArena cliente = null;
+    private ServidorArena servidor = null;
 
     public SesionPartida(){
         this.jugadorLocal = null;
@@ -32,6 +36,18 @@ public class SesionPartida {
         this.modoJuego = ProtocoloRed.MODO_EXTRACCION;
         this.resultadoFinal = null;
         this.nombreGanador = null;
+    }
+
+    public void cerrarRed() {
+    if (cliente != null) {
+        cliente.desconectar();
+        cliente = null;
+    }
+    if (servidor != null) {
+        servidor.detener();
+        servidor = null;
+    }
+    esHost = false;
     }
 
     //Getters
@@ -64,6 +80,14 @@ public class SesionPartida {
         return nombreGanador;
     }
 
+    public ClienteArena getCliente() {
+        return cliente;
+    }
+
+    public ServidorArena getServidor() {
+        return servidor;
+    }
+
     //Setters
 
     public void setJugadorLocal(Jugador jugadorLocal) {
@@ -92,6 +116,14 @@ public class SesionPartida {
 
     public void setNombreGanador(String nombreGanador) {
         this.nombreGanador = nombreGanador;
+    }
+
+    public void setCliente(ClienteArena cliente) {
+        this.cliente = cliente;
+    }
+
+    public void setServidor(ServidorArena servidor) {
+        this.servidor = servidor;
     }
 
 }

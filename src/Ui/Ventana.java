@@ -12,25 +12,38 @@ package Ui;
  * @author cmrpuntos
  */
 
+import Ui.Pantallas.PantTitulo;
+import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
-import Ui.*;
- 
+
 public class Ventana extends JFrame {
-  
-  public Ventana(){
-    this.setTitle("Crystal Heist 2D");
-    this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-    this.setResizable(false);
-    this.setSize(720,576);
 
-    //ImageIcon icono = new ImageIcon("ico.png"); //Cuando se incluya el icono de la ventana en /Graficos/
-    //this.setIconImage(icono.getImage());
+    public Ventana() {
+        this.setTitle("Crystal Heist 2D");
+        this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        this.setResizable(false);
 
-    //Inicializamos la sesion y el gestor únicos
-    SesionPartida sesion = new SesionPartida();
-    GestorPantallas gestor = new GestorPantallas();
+        SesionPartida sesion = new SesionPartida();
+        GestorPantallas gestor = new GestorPantallas();
+        gestor.getContenedor().setPreferredSize(new Dimension(720, 576));
 
-    this.setVisible(true);
-  }
+        // Aquí iremos registrando cada pantalla nueva conforme la crees
+        gestor.registrar("TITULO", new PantTitulo(gestor, sesion));
 
+        // Si cierran con la X, libera el socket/servidor
+        this.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                sesion.cerrarRed();
+            }
+        });
+
+        this.setContentPane(gestor.getContenedor());
+        gestor.irA("TITULO");
+        this.pack();
+        this.setLocationRelativeTo(null);
+        this.setVisible(true);
+    }
 }
