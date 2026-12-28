@@ -11,6 +11,8 @@ package Excepciones;
  */
 public class AccionInvalidaException extends CrystalHeistException {
 
+    private static final long serialVersionUID = 1L;
+
     public AccionInvalidaException(String mensaje) {
         super("ACCION_INVALIDA", mensaje);
     }

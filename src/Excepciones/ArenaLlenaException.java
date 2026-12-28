@@ -11,6 +11,8 @@ package Excepciones;
  */
 public class ArenaLlenaException extends CrystalHeistException {
 
+    private static final long serialVersionUID = 1L;
+
     public ArenaLlenaException(String mensaje) {
         super("ARENA_LLENA", mensaje);
     }

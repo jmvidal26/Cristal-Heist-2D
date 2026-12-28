@@ -11,6 +11,8 @@ package Excepciones;
  */
 public class MovimientoInvalidoException extends CrystalHeistException {
 
+    private static final long serialVersionUID = 1L;
+
     public MovimientoInvalidoException(String mensaje) {
         super("MOVIMIENTO_INVALIDO", mensaje);
     }

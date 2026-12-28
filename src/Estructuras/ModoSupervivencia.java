@@ -43,7 +43,12 @@ public class ModoSupervivencia implements Victoria {
         this.metaCristales = Math.max(1, metaCristales);
         this.duracionPartidaMs = Math.max(10_000L, duracionPartidaMs);
         this.intervaloOleadaMs = Math.max(2_000L, intervaloOleadaMs);
-        reiniciar();
+        this.inicioPartidaMs = 0L;
+        this.ultimaOleadaMs = 0L;
+        this.cristalesExtraidos = 0;
+        this.oleadasGeneradas = 0;
+        this.iniciada = false;
+        this.estado = Estado.EN_CURSO;
     }
 
     public void iniciar(long ahoraMs) {

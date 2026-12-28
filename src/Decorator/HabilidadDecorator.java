@@ -208,6 +208,21 @@ public abstract class HabilidadDecorator extends Player {
     }
 
     @Override
+    public long getIntervaloPasoMs() {
+        return player.getIntervaloPasoMs();
+    }
+
+    @Override
+    public boolean puedeMoverse(long ahoraMs) {
+        return player.puedeMoverse(ahoraMs);
+    }
+
+    @Override
+    public void registrarPaso(long ahoraMs) {
+        player.registrarPaso(ahoraMs);
+    }
+
+    @Override
     public boolean habilidadDisponible() {
         return player.habilidadDisponible();
     }

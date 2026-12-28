@@ -5,6 +5,9 @@
  */
 package Ui;
 
+import javax.swing.*;
+import java.awt.*;
+
 /**
  *
  * Crea la ventana "base" para todo lo que se muestra en pantalla. Se debe instanciar en Main.
@@ -19,11 +22,13 @@ import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
 
 public class Ventana extends JFrame {
+    private static final long serialVersionUID = 1L;
 
     public Ventana() {
         this.setTitle("Crystal Heist 2D");
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setResizable(false);
+        this.setSize(720,576);
 
         SesionPartida sesion = new SesionPartida();
         GestorPantallas gestor = new GestorPantallas();
