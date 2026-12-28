@@ -331,12 +331,18 @@ public class Laberinto {
 
     // actualiza todo lo que pasa en la arena en cada tick
     public synchronized void actualizarArena(List<Player> jugadoresActivos, long ahoraMs) {
-        // 1. la Cornucopia va soltando cristales
+        // 1. la Cornucopia va soltando cristales sin apilarlos en la misma casilla
         if (cornucopia != null && cornucopia.listoParaGenerar(ahoraMs) && cristales.size() < 18) {
             int[][] slots = {{12, 10}, {14, 12}, {12, 14}, {10, 12}, {11, 11}, {13, 13}};
-            int idx = (int) ((ahoraMs / 1000L) % slots.length);
-            cristales.add(cornucopia.generarCristal(
-                    new Posicion(slots[idx][0], slots[idx][1]), ahoraMs));
+            int inicio = (int) ((ahoraMs / 1000L) % slots.length);
+            for (int k = 0; k < slots.length; k++) {
+                int[] s = slots[(inicio + k) % slots.length];
+                Posicion candidato = new Posicion(s[0], s[1]);
+                if (esTransitable(s[0], s[1]) && !hayCristalEn(candidato)) {
+                    cristales.add(cornucopia.generarCristal(candidato, ahoraMs));
+                    break;
+                }
+            }
         }
 
         // 2. efectos, cosas que genero cada jugador y respawn
@@ -347,15 +353,25 @@ public class Laberinto {
                 }
                 p.actualizarEfectos(ahoraMs);
                 proyectiles.addAll(p.extraerProyectilesGenerados());
-                trampas.addAll(p.extraerTrampasGeneradas());
-                cristales.addAll(p.extraerCristalesDerramados());
+                for (Trampa t : p.extraerTrampasGeneradas()) {
+                    if (t == null) {
+                        continue;
+                    }
+                    if ("TrampaMuro".equalsIgnoreCase(t.getTipo())
+                            || esTransitable(t.getPosicion().getX(), t.getPosicion().getY())) {
+                        trampas.add(t);
+                    } else {
+                        t.setActiva(false);
+                    }
+                }
+                colocarCristalesDerramados(p.extraerCristalesDerramados(), p.getPosicion());
                 if (p.isIncapacitado()) {
                     p.respawnEn(ahoraMs);
                 }
             }
         }
 
-        // 3. mover proyectiles y ver a que le dan
+        // 3. mover proyectiles (respetando getPasosPorTick) y ver a que le dan
         Iterator<Proyectil> itPr = proyectiles.iterator();
         while (itPr.hasNext()) {
             Proyectil pr = itPr.next();
@@ -363,60 +379,80 @@ public class Laberinto {
                 itPr.remove();
                 continue;
             }
-            if (pr.isRecienCreado()) {
-                pr.marcarIniciado();
-            } else {
-                pr.avanzar();
-            }
-            if (!pr.isActivo()) {
-                itPr.remove();
-                continue;
-            }
-            Posicion pos = pr.getPosicion();
-            if (!dentroDeLimites(pos.getX(), pos.getY())) {
-                itPr.remove();
-                continue;
-            }
-            Estructura est = getEstructura(pos.getX(), pos.getY());
-            if (est instanceof MuroDesc) {
-                MuroDesc md = (MuroDesc) est;
-                if (!md.isDestruido()) {
-                    md.recibirDano(pr.getDano());
-                    if (md.isDestruido()) {
-                        soltarBonus(md.destruirYSoltarBonus());
-                    }
-                    if (!pr.isPerforante()) {
-                        pr.desactivar();
-                    }
+            int pasos = pr.isRecienCreado() ? 1 : pr.getPasosPorTick();
+            for (int paso = 0; paso < pasos && pr.isActivo(); paso++) {
+                if (pr.isRecienCreado()) {
+                    pr.marcarIniciado();
+                } else {
+                    pr.avanzar();
                 }
-            } else if (est instanceof Muro || est instanceof NucleoEnergia) {
-                pr.desactivar();
-            }
+                if (!pr.isActivo()) {
+                    break;
+                }
+                Posicion pos = pr.getPosicion();
+                if (!dentroDeLimites(pos.getX(), pos.getY())) {
+                    pr.desactivar();
+                    break;
+                }
+                Estructura est = getEstructura(pos.getX(), pos.getY());
+                if (est instanceof MuroDesc) {
+                    MuroDesc md = (MuroDesc) est;
+                    if (!md.isDestruido()) {
+                        md.recibirDano(pr.getDano());
+                        if (md.isDestruido()) {
+                            soltarBonus(md.destruirYSoltarBonus(pos));
+                        }
+                        if (!pr.isPerforante()) {
+                            pr.desactivar();
+                            break;
+                        }
+                    }
+                } else if ((est instanceof Muro && tipoSuelo[pos.getX()][pos.getY()] != SUELO_AGUA)
+                        || est instanceof NucleoEnergia) {
+                    pr.desactivar();
+                    break;
+                }
 
-            if (pr.isActivo()) {
-                for (Guardia g : guardias) {
-                    if (g.colisionar(pos) && pr.registrarImpacto(g)) {
-                        g.recibirDano(pr.getDano());
+                // proyectiles pueden danar/romper muros artificiales del saboteador
+                for (Trampa t : trampas) {
+                    if (t.isActiva() && "TrampaMuro".equalsIgnoreCase(t.getTipo())
+                            && t.colisionar(pos) && pr.registrarImpacto(t)) {
+                        t.setHp(t.getHp() - pr.getDano());
+                        if (t.getHp() <= 0) {
+                            t.setActiva(false);
+                        }
                         if (!pr.isPerforante()) {
                             pr.desactivar();
                             break;
                         }
                     }
                 }
-            }
-            if (pr.isActivo() && jugadoresActivos != null) {
-                for (Player p : jugadoresActivos) {
-                    if (p == null || p.isIncapacitado()) {
-                        continue;
+
+                if (pr.isActivo()) {
+                    for (Guardia g : guardias) {
+                        if (g.colisionar(pos) && pr.registrarImpacto(g)) {
+                            g.recibirDano(pr.getDano());
+                            if (!pr.isPerforante()) {
+                                pr.desactivar();
+                                break;
+                            }
+                        }
                     }
-                    if (pr.getDuenoId() != 0 && pr.getDuenoId() == p.getDuenoId()) {
-                        continue;
-                    }
-                    if (pr.colisionar(p.getPosicion()) && pr.registrarImpacto(p)) {
-                        p.recibirDano(pr.getDano(), ahoraMs);
-                        if (!pr.isPerforante()) {
-                            pr.desactivar();
-                            break;
+                }
+                if (pr.isActivo() && jugadoresActivos != null) {
+                    for (Player p : jugadoresActivos) {
+                        if (p == null || p.isIncapacitado()) {
+                            continue;
+                        }
+                        if (pr.getDuenoId() != 0 && pr.getDuenoId() == p.getDuenoId()) {
+                            continue;
+                        }
+                        if (pr.colisionar(p.getPosicion()) && pr.registrarImpacto(p)) {
+                            p.recibirDano(pr.getDano(), ahoraMs);
+                            if (!pr.isPerforante()) {
+                                pr.desactivar();
+                                break;
+                            }
                         }
                     }
                 }
@@ -441,6 +477,9 @@ public class Laberinto {
             Trampa t = itTr.next();
             if (!t.isActiva()) {
                 itTr.remove();
+                continue;
+            }
+            if ("TrampaMuro".equalsIgnoreCase(t.getTipo())) {
                 continue;
             }
             boolean activada = false;
@@ -475,10 +514,66 @@ public class Laberinto {
         if (jugadoresActivos != null) {
             for (Player p : jugadoresActivos) {
                 if (p != null) {
-                    cristales.addAll(p.extraerCristalesDerramados());
+                    colocarCristalesDerramados(p.extraerCristalesDerramados(), p.getPosicion());
                 }
             }
         }
+    }
+
+    public synchronized void colocarCristalesDerramados(List<Cristal> derramados, Posicion origen) {
+        if (derramados == null || derramados.isEmpty()) {
+            return;
+        }
+        for (Cristal c : derramados) {
+            if (c == null || c.getPosicion() == null) {
+                continue;
+            }
+            Posicion pos = c.getPosicion();
+            if (esTransitable(pos.getX(), pos.getY())) {
+                cristales.add(c);
+                continue;
+            }
+            Posicion valida = buscarCeldaTransitableCercana(origen != null ? origen : pos);
+            if (valida != null) {
+                c.setPosicion(valida);
+                cristales.add(c);
+            }
+        }
+    }
+
+    private Posicion buscarCeldaTransitableCercana(Posicion centro) {
+        if (centro == null) {
+            return null;
+        }
+        int cx = centro.getX();
+        int cy = centro.getY();
+        if (esTransitable(cx, cy)) {
+            return new Posicion(cx, cy);
+        }
+        for (int r = 1; r <= 3; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
+                        continue;
+                    }
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (esTransitable(nx, ny)) {
+                        return new Posicion(nx, ny);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean hayCristalEn(Posicion pos) {
+        for (Cristal c : cristales) {
+            if (c != null && c.colisionar(pos)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void soltarBonus(PowerUps bonus) {
@@ -496,7 +591,7 @@ public class Laberinto {
             return false;
         }
         jugador.setDireccion(direccion);
-        if (!jugador.puedeActuar(ahoraMs)) {
+        if (!jugador.puedeActuar(ahoraMs) || !jugador.puedeMoverse(ahoraMs)) {
             return false;
         }
         Posicion actual = jugador.getPosicion();
@@ -516,6 +611,7 @@ public class Laberinto {
             return false;
         }
         jugador.moverEnDireccion(direccion, ahoraMs);
+        jugador.registrarPaso(ahoraMs);
         recogerObjetosEnCelda(jugador, ahoraMs);
         return true;
     }
@@ -532,7 +628,7 @@ public class Laberinto {
         if (est instanceof MuroDesc) {
             MuroDesc md = (MuroDesc) est;
             if (!md.isDestruido()) {
-                soltarBonus(md.destruirYSoltarBonus());
+                soltarBonus(md.destruirYSoltarBonus(new Posicion(x, y)));
             }
         }
     }
@@ -600,23 +696,23 @@ public class Laberinto {
     }
 
     public List<Cristal> getCristales() {
-        return cristales;
+        return new ArrayList<>(cristales);
     }
 
     public List<PowerUps> getPowerUps() {
-        return powerUps;
+        return new ArrayList<>(powerUps);
     }
 
     public List<Guardia> getGuardias() {
-        return guardias;
+        return new ArrayList<>(guardias);
     }
 
     public List<Proyectil> getProyectiles() {
-        return proyectiles;
+        return new ArrayList<>(proyectiles);
     }
 
     public List<Trampa> getTrampas() {
-        return trampas;
+        return new ArrayList<>(trampas);
     }
 
     public List<Posicion> getSpawns() {
@@ -660,7 +756,7 @@ public class Laberinto {
                 Guardia guardia = new Guardia(candidato, (indiceSpawnHorda % 2) == 1);
                 guardia.setAsediaNucleo(true);
                 guardias.add(guardia);
-                indiceSpawnHorda = (indiceSpawnHorda + i + 1) % slots.length;
+                indiceSpawnHorda = (indiceSpawnHorda + 1) % slots.length;
                 return true;
             }
         }

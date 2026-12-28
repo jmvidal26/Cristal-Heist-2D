@@ -178,6 +178,11 @@ public class ServidorArena {
             if (termino) {
                 System.out.println("Partida terminada: " + resultado);
                 enviarATodos(ProtocoloRed.construirFin(resultado, nombreGanador));
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 detener();
                 break;
             }
@@ -223,16 +228,33 @@ public class ServidorArena {
                 }
             }
             enviarATodos(ProtocoloRed.construirSala(jugadores.size(), MAX_JUGADORES, obtenerNombresSala()));
-        } else if (partidaIniciada && clientes.isEmpty()) {
-            System.out.println("No quedan jugadores conectados. Cerrando servidor.");
-            detener();
+        } else if (partidaIniciada) {
+            if (cliente.getJugadorId() != -1) {
+                for (int i = 0; i < jugadores.size(); i++) {
+                    if (jugadores.get(i).getId() == cliente.getJugadorId()) {
+                        jugadores.remove(i);
+                        break;
+                    }
+                }
+                if (controlador != null) {
+                    controlador.desconectarJugador(cliente.getJugadorId(), System.currentTimeMillis());
+                }
+            }
+            if (clientes.isEmpty()) {
+                System.out.println("No quedan jugadores conectados. Cerrando servidor.");
+                detener();
+            }
         }
     }
 
-    public synchronized void enviarATodos(Object dato) {
-        for (int i = 0; i < clientes.size(); i++) {
-            ManejadorCliente c = clientes.get(i);
-            if (c.isConectado()) {
+    public void enviarATodos(Object dato) {
+        ArrayList<ManejadorCliente> copia;
+        synchronized (this) {
+            copia = new ArrayList<>(clientes);
+        }
+        for (int i = 0; i < copia.size(); i++) {
+            ManejadorCliente c = copia.get(i);
+            if (c.isConectado() && c.getJugadorId() != -1) {
                 c.enviar(dato);
             }
         }
@@ -277,7 +299,13 @@ public class ServidorArena {
         String modo = ProtocoloRed.MODO_EXTRACCION;
 
         if (args.length >= 1) {
-            puerto = Integer.parseInt(args[0]);
+            try {
+                new ModoSeleccion().validarPuerto(args[0]);
+                puerto = Integer.parseInt(args[0].trim());
+            } catch (DatosInvalidosException e) {
+                System.out.println("Puerto invalido: " + e.getMessage());
+                return;
+            }
         }
         if (args.length >= 2) {
             modo = args[1];

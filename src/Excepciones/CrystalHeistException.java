@@ -11,6 +11,7 @@ package Excepciones;
  */
 public class CrystalHeistException extends Exception {
 
+    private static final long serialVersionUID = 1L;
     private final String codigo;
 
     public CrystalHeistException(String codigo, String mensaje) {

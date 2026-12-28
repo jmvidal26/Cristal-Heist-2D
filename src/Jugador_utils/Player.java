@@ -42,6 +42,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     protected long cooldownInicioMs = -1L;
     protected long tiempoMuerteMs = -1L;
     protected long paralizadoHastaMs = 0L;
+    protected long ultimoPasoMs = -10000L;
 
     // Efectos temporales (power ups y paralisis)
     protected long propulsorHastaMs = 0L;
@@ -100,7 +101,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public int getCooldown() {
-        return (int) Math.min(Integer.MAX_VALUE, cooldownBaseMs);
+        return getCooldownRestante(System.currentTimeMillis());
     }
 
     public int getCooldownRestante() {
@@ -331,6 +332,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         limpiarEfectosTemporales();
         invisible = false;
         paralizadoHastaMs = 0L;
+        ultimoPasoMs = -10000L;
         cooldownInicioMs = -1L;
         // al morir suelta todos los cristales que tenia
         cristalesDerramadosPendientes.addAll(derramarCristales(ahoraMs));
@@ -441,6 +443,21 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         return !incapacitado && !estaParalizado(ahoraMs);
     }
 
+    public long getIntervaloPasoMs() {
+        return Math.max(70L, 1200L / Math.max(1, velocidadActual));
+    }
+
+    public boolean puedeMoverse(long ahoraMs) {
+        if (ahoraMs < ultimoPasoMs) {
+            return true;
+        }
+        return (ahoraMs - ultimoPasoMs) >= getIntervaloPasoMs();
+    }
+
+    public void registrarPaso(long ahoraMs) {
+        this.ultimoPasoMs = ahoraMs;
+    }
+
     // +++++++++++++++++++++++++++++++++++
     // CRISTALES, VELOCIDAD Y RESPAWN
     // +++++++++++++++++++++++++++++++++++
@@ -455,14 +472,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public void agregarCristal(int valor) {
-        if (valor <= 0) {
-            return;
-        }
-        cristales += valor;
-        if (camuflajeHastaMs <= 0L) {
-            brillo += valor;
-        }
-        recalcularVelocidad();
+        agregarCristal(valor, System.currentTimeMillis());
     }
 
     public void agregarCristal(int valor, long ahoraMs) {
@@ -532,6 +542,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         tiempoMuerteMs = -1L;
         cooldownInicioMs = -1L;
         paralizadoHastaMs = 0L;
+        ultimoPasoMs = -10000L;
         limpiarEfectosTemporales();
         proyectilesPendientes.clear();
         trampasPendientes.clear();
@@ -562,7 +573,9 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         cristales = 0;
         cooldownInicioMs = -1L;
         paralizadoHastaMs = 0L;
+        ultimoPasoMs = -10000L;
         limpiarEfectosTemporales();
+        cristalesDerramadosPendientes.clear();
         posicion = spawnPoint == null ? new Posicion(1, 1) : spawnPoint.copia();
         recalcularVelocidad(ahoraMs);
         limpiarEscudosAlMorir();

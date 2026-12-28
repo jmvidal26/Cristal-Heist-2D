@@ -43,7 +43,12 @@ public class ModoSupervivencia implements Victoria {
         this.metaCristales = Math.max(1, metaCristales);
         this.duracionPartidaMs = Math.max(10_000L, duracionPartidaMs);
         this.intervaloOleadaMs = Math.max(2_000L, intervaloOleadaMs);
-        reiniciar();
+        this.inicioPartidaMs = 0L;
+        this.ultimaOleadaMs = 0L;
+        this.cristalesExtraidos = 0;
+        this.oleadasGeneradas = 0;
+        this.iniciada = false;
+        this.estado = Estado.EN_CURSO;
     }
 
     public void iniciar(long ahoraMs) {
@@ -127,12 +132,27 @@ public class ModoSupervivencia implements Victoria {
         if (jugadores == null) {
             return null;
         }
+        Jugador mejor = null;
+        int mejorCristales = -1;
         for (Jugador j : jugadores) {
-            if (j != null) {
-                return j;
+            if (j == null || j.getPlayer() == null) {
+                continue;
+            }
+            int cristales = j.getPlayer().getCristales();
+            if (cristales > mejorCristales) {
+                mejorCristales = cristales;
+                mejor = j;
             }
         }
-        return null;
+        // respaldo: si nadie tiene cristales, se devuelve el primer jugador válido
+        if (mejor == null) {
+            for (Jugador j : jugadores) {
+                if (j != null && j.getPlayer() != null) {
+                    return j;
+                }
+            }
+        }
+        return mejor;
     }
 
     public long getTiempoRestanteMs(long ahoraMs) {

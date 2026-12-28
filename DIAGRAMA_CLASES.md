@@ -1,4 +1,4 @@
-# Diagrama de Clases — Cristal-Heist-2D
+# Diagrama de Clases — Cristal-Heist-2D (actualizado)
 
 ```mermaid
 classDiagram
@@ -22,6 +22,13 @@ classDiagram
             +ataque() void
             +recibirDano(int dano) void
         }
+        class Victoria {
+            <<interface>>
+            +evaluar(Laberinto arena, List~Jugador~ jugadores) Jugador
+        }
+        class Modificador {
+            <<interface>>
+        }
     }
 
     namespace Jugador_utils {
@@ -33,33 +40,18 @@ classDiagram
             +setPosicion(int x, int y) void
             +copia() Posicion
             +distanciaManhattan(Posicion otra) int
-            +equals(Object obj) boolean
-            +hashCode() int
-            +toString() String
         }
 
         class Creator {
             <<abstract>>
             +crear()* Player
         }
-        class FacTirador {
-            +crear() Player
-        }
-        class FacTanque {
-            +crear() Player
-        }
-        class FacSaboteador {
-            +crear() Player
-        }
+        class FacTirador { +crear() Player }
+        class FacTanque { +crear() Player }
+        class FacSaboteador { +crear() Player }
 
         class Player {
             <<abstract>>
-            +String DIR_ARRIBA$
-            +String DIR_ABAJO$
-            +String DIR_IZQUIERDA$
-            +String DIR_DERECHA$
-            +long TIEMPO_RESPAWN_MS$
-            +long DURACION_ESCUDO_MS$
             #int velocidad_base
             #int velocidad_actual
             #Posicion posicion
@@ -71,47 +63,33 @@ classDiagram
             #boolean incapacitado
             #int brillo
             #long cooldown
-            #long cooldownAux
-            #long tiempoMuerte
             #String tipo
             #String direccion
             +habilidad()* void
             +ataque() void
             +dispara() Proyectil
             +recibirDano(int cantidad) void
-            +absorberDanoConEscudos(int cantidad) int
-            +limpiarEscudosAlMorir() void
             +Mover(Posicion pos) void
             +Colicionar(Posicion pos) boolean
             +Teclado() void
             +recolectarCristal(Cristal cristal) void
             +derramarCristales() List~Cristal~
-            +recalcularVelocidad() void
             +respawn() void
-            +celdaSiguiente() Posicion
         }
 
-        class Tirador {
-            +habilidad() void
-        }
+        class Tirador { +habilidad() void }
         class Tanque {
             -boolean escudoActivo
             -int absorcionEscudo
             -long finEscudoMs
-            -int absorcionMaxima
             +habilidad() void
-            -actualizarEscudo() void
-            +absorberDanoConEscudos(int cantidad) int
-            +limpiarEscudosAlMorir() void
-            +isEscudoActivo() boolean
-            +getAbsorcionEscudo() int
+            +absorberDanoConEscudos(int) int
         }
         class Saboteador {
             -List~Trampa~ trampasColocadas
             -int maxTrampas
             +habilidad() void
             +getTrampasColocadas() List~Trampa~
-            +getMaxTrampas() int
         }
 
         class Proyectil {
@@ -120,15 +98,10 @@ classDiagram
             -int velocidad
             -int alcance
             -int dano
-            -boolean perforante
-            -int recorrido
             -boolean activo
-            +Mover(Posicion destino) void
-            +Colicionar(Posicion pos) boolean
             +avanzar() void
             +desactivar() void
         }
-
         class Trampa {
             -Posicion posicion
             -int hp
@@ -136,14 +109,18 @@ classDiagram
             -boolean activa
             -String tipo
             +activar(Personaje objetivo) void
-            +Colicionar(Posicion pos) boolean
         }
-
         class Cristal {
             -Posicion posicion
             -int valor
             +modificar(Player player) void
-            +Colicionar(Posicion pos) boolean
+        }
+        class Guardia {
+            -Posicion posicion
+            -int hp
+            -String estado
+            -boolean vivo
+            +siguientePasoBFS() void
         }
     }
 
@@ -154,16 +131,9 @@ classDiagram
             +getPlayer() Player
             +habilidad() void
             +ataque() void
-            +dispara() Proyectil
-            +recibirDano(int cantidad) void
             +Mover(Posicion pos) void
             +Colicionar(Posicion pos) boolean
-            +Teclado() void
-            +recolectarCristal(Cristal cristal) void
-            +derramarCristales() List~Cristal~
-            +respawn() void
         }
-
         class ClonDecorator {
             -int cantidadClones
             -int duracionClon
@@ -171,11 +141,190 @@ classDiagram
             -List~Posicion~ posicionesClones
             +habilidad() void
             -invocarClones() void
-            +getCantidadClones() int
-            +getDuracionClon() int
-            +getClonesActivos() int
-            +getPosicionesClones() List~Posicion~
         }
+    }
+
+    namespace Estructuras {
+        class Laberinto {
+            -int filas
+            -int columnas
+            -Estructura[][] mapa
+            -List~Guardia~ guardias
+            -List~Cristal~ cristales
+            -List~Salidas~ salidas
+            -NucleoEnergia cornucopia
+            +getInstance()$ Laberinto
+            +inicializarArena() void
+            +actualizarArena(List~Player~, long) void
+            +moverJugador(Player, String, long) boolean
+            +recogerObjetosEnCelda(Player, long) void
+        }
+        class Estructura {
+            <<abstract>>
+            #Posicion posicion
+            #boolean destructible
+        }
+        class Muro { }
+        class MuroDesc { -int hp; -String tipo }
+        class Salidas {
+            -int duenoId
+            -int cristalesDepositados
+            -boolean enCuentaRegresiva
+            +depositarCristales(Player, long) void
+            +cancelarCuentaRegresiva() void
+        }
+        class NucleoEnergia {
+            -int hp
+            -int hpMax
+            +getHp() int
+        }
+        class PowerUps {
+            <<abstract>>
+            #Posicion posicion
+            #boolean recogido
+        }
+        class PocionSalud { }
+        class PropulsorVelocidad { }
+        class Supercargador { }
+        class Camuflaje { }
+        class ModoExtraccion { +reiniciar() void; +evaluar(...) Jugador }
+        class ModoSupervivencia {
+            +iniciar(long) void
+            +evaluar(...) Jugador
+            +getEstado() Estado
+            +getTiempoRestanteSeg(long) int
+        }
+        class ControladorArena {
+            -Victoria modoJuego
+            -List~Jugador~ jugadores
+            -boolean activo
+            -boolean partidaTerminada
+            +iniciar(Jugador) void
+            +iniciarMultijugador(List~Jugador~, long) void
+            +agregarJugador(Jugador) void
+            +actualizar(long) void
+            +moverJugador(int, String, long) boolean
+            +atacarJugador(int, long) void
+            +usarHabilidadJugador(int, long) void
+            +desconectarJugador(int, long) void
+            +isPartidaTerminada() boolean
+            +getResultado() String
+        }
+    }
+
+    namespace Seleccion {
+        class Jugador {
+            -int id
+            -String nombre
+            -String clase
+            -Player player
+            +elegirPersonaje(Creator, String) void
+            +conectarPartida() void
+            +salir() void
+            +getId() int
+            +getPlayer() Player
+        }
+        class ModoSeleccion {
+            +obtenerFabrica(String) Creator
+            +obtenerDistrito(String) String
+            +validarPuerto(String) void
+        }
+    }
+
+    namespace Red {
+        class ServidorArena {
+            -int puerto
+            -String modo
+            -boolean ejecutando
+            -boolean partidaIniciada
+            -ArrayList~ManejadorCliente~ clientes
+            -ArrayList~Jugador~ jugadores
+            -ControladorArena controlador
+            +iniciar() void
+            +registrarJugador(ManejadorCliente, String, String, String) void
+            +procesarMovimiento(int, String) void
+            +procesarAtaque(int) void
+            +procesarHabilidad(int) void
+            +enviarATodos(Object) void
+            +detener() void
+        }
+        class ClienteArena {
+            -Socket socket
+            -boolean conectado
+            -int miId
+            -EstadoArena ultimoEstado
+            +conectar(String, int, String, String, String) boolean
+            +enviarMovimiento(String) void
+            +enviarAtaque() void
+            +enviarHabilidad() void
+            +desconectar() void
+            +getUltimoEstado() EstadoArena
+        }
+        class ManejadorCliente {
+            -Socket socket
+            -ServidorArena servidor
+            -int jugadorId
+            -boolean conectado
+            +run() void
+            +enviar(Object) void
+            +cerrarConexion() void
+        }
+        class ProtocoloRed {
+            <<final>>
+            +PUERTO_DEFECTO$ int
+            +HOST_DEFECTO$ String
+            +limpiarTexto(String) String
+            +dividirCampos(String) String[]
+            +construirUnirse(...) String
+            +construirMover(String) String
+            +construirBienvenida(...) String
+            +construirSala(...) String
+            +construirInicio(String) String
+            +construirFin(...) String
+            +construirError(...) String
+        }
+        class EstadoArena {
+            <<Serializable>>
+            +EstadoArena(ControladorArena, long)
+            +getJugadores() ArrayList~DatoJugador~
+            +getGuardias() ArrayList~DatoGuardia~
+            +getCristales() ArrayList~DatoObjeto~
+            +getSalidas() ArrayList~DatoSalida~
+        }
+    }
+
+    namespace Ui {
+        class Ventana { }
+        class GestorPantallas {
+            +mostrarPantalla(String) void
+        }
+        class SesionPartida {
+            -Jugador jugadorLocal
+            -boolean esHost
+            -String host
+            -int puerto
+            -String modoJuego
+            -ClienteArena cliente
+            -ServidorArena servidor
+            +cerrarRed() void
+        }
+        class Pantalla { <<abstract>> }
+        class PantTitulo { }
+        class PantSeleccion { }
+        class PantSalaEspera { }
+        class PantArena { }
+        class PantResultados { }
+    }
+
+    namespace Excepciones {
+        class CrystalHeistException {
+            <<exception>>
+        }
+        class ArenaLlenaException { }
+        class DatosInvalidosException { }
+        class MovimientoInvalidoException { }
+        class MuroNoDestructibleException { }
+        class AccionInvalidaException { }
     }
 
     namespace crystalheist2d {
@@ -184,7 +333,7 @@ classDiagram
         }
     }
 
-    %% Realización de interfaces
+    %% Realizacion de interfaces
     Movimiento <|.. Player
     Controlable <|.. Player
     Personaje <|.. Player
@@ -193,41 +342,71 @@ classDiagram
     Colision <|.. Proyectil
     Colision <|.. Trampa
     Colision <|.. Cristal
+    Victoria <|.. ModoExtraccion
+    Victoria <|.. ModoSupervivencia
 
-    %% Herencia de héroes
+    %% Herencia
     Player <|-- Tirador
     Player <|-- Tanque
     Player <|-- Saboteador
-
-    %% Factory Method
     Creator <|-- FacTirador
     Creator <|-- FacTanque
     Creator <|-- FacSaboteador
+    Player <|-- HabilidadDecorator
+    HabilidadDecorator <|-- ClonDecorator
+    Estructura <|-- Muro
+    Estructura <|-- MuroDesc
+    Estructura <|-- Salidas
+    Estructura <|-- NucleoEnergia
+    PowerUps <|-- PocionSalud
+    PowerUps <|-- PropulsorVelocidad
+    PowerUps <|-- Supercargador
+    PowerUps <|-- Camuflaje
+    Pantalla <|-- PantTitulo
+    Pantalla <|-- PantSeleccion
+    Pantalla <|-- PantSalaEspera
+    Pantalla <|-- PantArena
+    Pantalla <|-- PantResultados
+    CrystalHeistException <|-- ArenaLlenaException
+    CrystalHeistException <|-- DatosInvalidosException
+    CrystalHeistException <|-- MovimientoInvalidoException
+    CrystalHeistException <|-- MuroNoDestructibleException
+    CrystalHeistException <|-- AccionInvalidaException
+
+    %% Factory
     FacTirador ..> Tirador : «create»
     FacTanque ..> Tanque : «create»
     FacSaboteador ..> Saboteador : «create»
-    Creator ..> Player : «uses»
 
     %% Decorator
-    Player <|-- HabilidadDecorator
     HabilidadDecorator "1" o-- "1" Player : envuelve
-    HabilidadDecorator <|-- ClonDecorator
 
-    %% Asociaciones y dependencias
+    %% Asociaciones clave
     Player "1" *-- "1..2" Posicion : posicion
     Player "1" --> "0..*" Proyectil : dispara
     Saboteador "1" *-- "0..3" Trampa : coloca
-    Tirador ..> Proyectil : «create»
-    Cristal ..> Player : «uses»
-    Trampa ..> Personaje : «uses»
+    Laberinto "1" *-- "0..*" Guardia
+    Laberinto "1" *-- "0..*" Cristal
+    Laberinto "1" *-- "0..*" Salidas
+    Laberinto "1" *-- "1" NucleoEnergia
+    ControladorArena "1" o-- "1" Laberinto
+    ControladorArena "1" o-- "1" Victoria
+    ControladorArena "1" --> "0..3" Jugador
+    ServidorArena "1" o-- "1" ControladorArena
+    ServidorArena "1" --> "0..3" ManejadorCliente
+    ServidorArena "1" --> "0..3" Jugador
+    ClienteArena "1" --> "0..1" EstadoArena
+    SesionPartida "1" o-- "0..1" ClienteArena
+    SesionPartida "1" o-- "0..1" ServidorArena
+    SesionPartida "1" o-- "0..1" Jugador
+    GestorPantallas "1" --> "1..*" Pantalla
+    Ventana "1" --> "1" GestorPantallas
+    CrystalHeist2D ..> Ventana : «uses»
 ```
 
-## Patrones presentes
+## Notas
 
-- **Factory Method:** `Creator` → `FacTirador`, `FacTanque`, `FacSaboteador`.
-- **Decorator:** `HabilidadDecorator` (envuelve a `Player`) → `ClonDecorator`.
-
-## Notas rápidas detectadas al inspeccionar el código
-
-- En `Interfaces/Colision.java` el método se llama `Colisionar(Posicion)` (con **s**), mientras que en `Player`, `Proyectil`, `Trampa`, `Cristal` y `HabilidadDecorator` está escrito `Colicionar(Posicion)` (con **c**). Conviene unificarlo para que compile sin error.
-- En `Interfaces/Controlable.java` la firma es `Teclado(Component pantalla)`, mientras que en `Player` y `HabilidadDecorator` se define `Teclado()` sin parámetros.
+- Inconsistencias de nombres documentadas (sin cambios de código):
+  - `Interfaces/Colision` declara `Colisionar(Posicion)` (con s), mientras que `Player`, `Proyectil`, `Trampa`, `Cristal` y `HabilidadDecorator` usan `Colicionar(Posicion)` (con c).
+  - `Interfaces/Controlable` declara `Teclado(Component pantalla)`, mientras que `Player` y `HabilidadDecorator` definen `Teclado()` sin parámetros.
+- Patrones: Factory Method (`Creator`), Decorator (`HabilidadDecorator`), Singleton (`Laberinto.getInstance()`).

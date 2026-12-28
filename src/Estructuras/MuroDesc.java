@@ -43,11 +43,16 @@ public class MuroDesc extends Estructura {
     }
 
     public PowerUps destruirYSoltarBonus() {
+        return destruirYSoltarBonus(posicion);
+    }
+
+    public PowerUps destruirYSoltarBonus(Posicion posicionDrop) {
         if (bonusSoltado) {
             return null;
         }
         bonusSoltado = true;
         destruir();
+        Posicion drop = posicionDrop == null ? posicion : posicionDrop;
         // hay 20% de que no suelte nada
         double r = Math.random();
         if (r < 0.20) {
@@ -55,20 +60,21 @@ public class MuroDesc extends Estructura {
         }
         double tipo = Math.random();
         if (tipo < 0.25) {
-            return new PocionSalud(posicion);
+            return new PocionSalud(drop);
         }
         if (tipo < 0.50) {
-            return new PropulsorVelocidad(posicion);
+            return new PropulsorVelocidad(drop);
         }
         if (tipo < 0.75) {
-            return new Supercargador(posicion);
+            return new Supercargador(drop);
         }
-        return new Camuflaje(posicion);
+        return new Camuflaje(drop);
     }
 
     public void destruir() {
         hp = 0;
         destruido = true;
+        bonusSoltado = true;
         bloqueaPaso = false;
         bloqueaVision = false;
     }

@@ -28,8 +28,11 @@ import java.util.List;
  */
 public class EstadoArena implements Serializable {
 
+    private static final long serialVersionUID = 1L;
+
     // Clases pequeñas para guardar solo los datos que necesita dibujar el cliente
     public static class DatoJugador implements Serializable {
+        private static final long serialVersionUID = 1L;
         public int id;
         public String nombre;
         public String clase;
@@ -66,6 +69,7 @@ public class EstadoArena implements Serializable {
     }
 
     public static class DatoGuardia implements Serializable {
+        private static final long serialVersionUID = 1L;
         public int x;
         public int y;
         public String direccion;
@@ -84,6 +88,7 @@ public class EstadoArena implements Serializable {
     }
 
     public static class DatoObjeto implements Serializable {
+        private static final long serialVersionUID = 1L;
         public int x;
         public int y;
         public String tipo;
@@ -98,6 +103,7 @@ public class EstadoArena implements Serializable {
     }
 
     public static class DatoSalida implements Serializable {
+        private static final long serialVersionUID = 1L;
         public int duenoId;
         public int x;
         public int y;

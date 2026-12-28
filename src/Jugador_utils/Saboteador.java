@@ -15,6 +15,7 @@ public class Saboteador extends Player {
 
     private final List<Trampa> trampasColocadas;
     private final int maxTrampas;
+    private boolean siguienteEsMuro;
 
     public Saboteador() {
         super(10, 90, new Posicion(1, 1));
@@ -22,6 +23,7 @@ public class Saboteador extends Player {
         this.cooldownBaseMs = 5000L;
         this.trampasColocadas = new ArrayList<>();
         this.maxTrampas = 3;
+        this.siguienteEsMuro = false;
     }
 
     @Override
@@ -31,7 +33,11 @@ public class Saboteador extends Player {
         if (!habilidadDisponible(ahoraMs) || trampasColocadas.size() >= maxTrampas) {
             return;
         }
-        Trampa trampa = new Trampa(celdaSiguiente(), 10, 15);
+        Trampa trampa = siguienteEsMuro
+                ? new Trampa(celdaSiguiente(), 40, 0)
+                : new Trampa(celdaSiguiente(), 10, 15);
+        trampa.setTipo(siguienteEsMuro ? "TrampaMuro" : "Trampa");
+        siguienteEsMuro = !siguienteEsMuro;
         trampa.setDuenoId(duenoId);
         trampasColocadas.add(trampa);
         registrarTrampaPendiente(trampa);
@@ -42,6 +48,7 @@ public class Saboteador extends Player {
     public void reiniciarEstado(long ahoraMs) {
         super.reiniciarEstado(ahoraMs);
         trampasColocadas.clear();
+        siguienteEsMuro = false;
     }
 
     // quito de la lista las trampas que ya se activaron o rompieron
