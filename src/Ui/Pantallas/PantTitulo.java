@@ -5,10 +5,26 @@
  */
 package Ui.Pantallas;
 
+import Ui.SesionPartida;
+import Ui.*;
+
 /**
  *
  * @author cmrpuntos
  */
-public class PantTitulo implements Pantalla {
-  //Something...
+public class PantTitulo extends Pantalla {
+  //Placeholder constructor
+  public PantTitulo(GestorPantallas gestor,SesionPartida sesion){
+    super(gestor, sesion);
+  }
+
+  @Override
+  public void onEnter() {
+    // TODO Auto-generated method stub
+  }
+
+  @Override
+  public void onExit() {
+    // TODO Auto-generated method stub
+  }
 }
