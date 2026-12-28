@@ -357,7 +357,7 @@ public class Laberinto {
                     if (t == null) {
                         continue;
                     }
-                    if (!"TrampaMuro".equalsIgnoreCase(t.getTipo())
+                    if ("TrampaMuro".equalsIgnoreCase(t.getTipo())
                             || esTransitable(t.getPosicion().getX(), t.getPosicion().getY())) {
                         trampas.add(t);
                     } else {
@@ -696,23 +696,23 @@ public class Laberinto {
     }
 
     public List<Cristal> getCristales() {
-        return cristales;
+        return new ArrayList<>(cristales);
     }
 
     public List<PowerUps> getPowerUps() {
-        return powerUps;
+        return new ArrayList<>(powerUps);
     }
 
     public List<Guardia> getGuardias() {
-        return guardias;
+        return new ArrayList<>(guardias);
     }
 
     public List<Proyectil> getProyectiles() {
-        return proyectiles;
+        return new ArrayList<>(proyectiles);
     }
 
     public List<Trampa> getTrampas() {
-        return trampas;
+        return new ArrayList<>(trampas);
     }
 
     public List<Posicion> getSpawns() {
@@ -756,7 +756,7 @@ public class Laberinto {
                 Guardia guardia = new Guardia(candidato, (indiceSpawnHorda % 2) == 1);
                 guardia.setAsediaNucleo(true);
                 guardias.add(guardia);
-                indiceSpawnHorda = (indiceSpawnHorda + i + 1) % slots.length;
+                indiceSpawnHorda = (indiceSpawnHorda + 1) % slots.length;
                 return true;
             }
         }

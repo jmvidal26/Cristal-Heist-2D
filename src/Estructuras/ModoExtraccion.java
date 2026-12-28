@@ -15,10 +15,10 @@ public class ModoExtraccion implements Victoria {
     public static final int META_CRISTALES = 10;
     public static final int DURACION_CUENTA_SEG = 5;
 
-    private final Map<Integer, Long> ultimoTickPorSalida = new HashMap<>();
+    private final Map<Integer, Long> deadlinePorSalida = new HashMap<>();
 
     public void reiniciar() {
-        ultimoTickPorSalida.clear();
+        deadlinePorSalida.clear();
     }
 
     @Override
@@ -39,27 +39,26 @@ public class ModoExtraccion implements Victoria {
             int idSalida = salida.getDuenoId();
             if (dueno.getPlayer().isIncapacitado()) {
                 salida.cancelarCuentaRegresiva();
-                ultimoTickPorSalida.remove(idSalida);
+                deadlinePorSalida.remove(idSalida);
                 continue;
             }
-            if (salida.validarCristales()) {
-                if (!salida.isEnCuentaRegresiva()) {
-                    salida.iniciarCuentaRegresiva(DURACION_CUENTA_SEG);
-                    ultimoTickPorSalida.put(idSalida, ahoraMs);
-                } else {
-                    long ultimoTick = ultimoTickPorSalida.getOrDefault(idSalida, ahoraMs);
-                    long transcurrido = ahoraMs - ultimoTick;
-                    if (transcurrido >= 1000L) {
-                        long segundos = transcurrido / 1000L;
-                        ultimoTickPorSalida.put(idSalida, ultimoTick + segundos * 1000L);
-                        long restante = (long) salida.getCuentaRegresiva() - segundos;
-                        if (restante <= 0L) {
-                            ultimoTickPorSalida.remove(idSalida);
-                            return dueno;
-                        }
-                        salida.iniciarCuentaRegresiva((int) restante);
-                    }
-                }
+            if (!salida.validarCristales()) {
+                continue;
+            }
+            if (!deadlinePorSalida.containsKey(idSalida)) {
+                // arranca (o reanuda tras reiniciar) la cuenta atrás con fecha absoluta
+                deadlinePorSalida.put(idSalida, ahoraMs + DURACION_CUENTA_SEG * 1000L);
+                salida.iniciarCuentaRegresiva(DURACION_CUENTA_SEG);
+                continue;
+            }
+            long restanteMs = deadlinePorSalida.get(idSalida) - ahoraMs;
+            if (restanteMs <= 0L) {
+                deadlinePorSalida.remove(idSalida);
+                return dueno;
+            }
+            long segundos = (restanteMs + 999L) / 1000L;
+            if (segundos != salida.getCuentaRegresiva()) {
+                salida.iniciarCuentaRegresiva((int) segundos);
             }
         }
         return null;
