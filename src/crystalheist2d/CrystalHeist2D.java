@@ -4,8 +4,6 @@
  */
 package crystalheist2d;
 
-import Estructuras.Laberinto;
-
 /**
  * Entrada principal del juego por consola.
  *

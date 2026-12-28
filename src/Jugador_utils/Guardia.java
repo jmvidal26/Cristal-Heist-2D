@@ -43,6 +43,7 @@ public class Guardia implements Personaje, Movimiento, Colision {
     private int indicePatrulla;
     private long ultimoPasoMs;
     private long ultimoGolpeMs;
+    private long ultimoGolpeNucleoMs;
     private boolean enMovimiento;
 
     public Guardia(Posicion posicion, boolean femenino) {
@@ -60,6 +61,7 @@ public class Guardia implements Personaje, Movimiento, Colision {
         this.indicePatrulla = 0;
         this.ultimoPasoMs = -10000L;
         this.ultimoGolpeMs = -10000L;
+        this.ultimoGolpeNucleoMs = -10000L;
         this.enMovimiento = false;
     }
 
@@ -216,6 +218,10 @@ public class Guardia implements Personaje, Movimiento, Colision {
     NucleoEnergia nucleo = laberinto.getCornucopia();
     boolean nucleoDisponible = nucleo != null && !nucleo.isDestruido() && nucleo.isActivo();
 
+    if (asediaNucleo && !nucleoDisponible) {
+        asediaNucleo = false;
+    }
+
     if (asediaNucleo) {
         if (presa != null && posicion.distanciaManhattan(presa.getPosicion()) <= 2) {
             estado = ESTADO_PERSECUCION;
@@ -289,10 +295,10 @@ public class Guardia implements Personaje, Movimiento, Colision {
     }
 
     private void golpearNucleo(NucleoEnergia nucleo, long ahoraMs) {
-    if (ahoraMs - ultimoGolpeMs < INTERVALO_GOLPE_MS) {
+    if (ahoraMs - ultimoGolpeNucleoMs < INTERVALO_GOLPE_MS) {
         return;
     }
-    ultimoGolpeMs = ahoraMs;
+    ultimoGolpeNucleoMs = ahoraMs;
     nucleo.recibirDano(DANO_NUCLEO);
     }
 
