@@ -51,3 +51,4 @@
 
 - @emmjruiz
 - @cmrpuntos
+- @jmvidal26
