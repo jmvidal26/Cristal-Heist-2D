@@ -46,3 +46,8 @@
 - `ClienteArena` concatenaba `UNIRSE` y `MOVER` sin sanitizar; ahora usa `ProtocoloRed.construirUnirse(...)` y `construirMover(...)`, y cierra el socket si falla `conectar(...)`.
 - `ServidorArena.enviarATodos()` ahora copia la lista de clientes fuera del lock, filtra sockets sin `UNIRSE` (`jugadorId != -1`), espera brevemente tras enviar `MSG_FIN` antes de cerrar y valida el puerto en `main()`.
 - `EstadoArena` y sus clases internas (`DatoJugador`, `DatoGuardia`, `DatoObjeto`, `DatoSalida`) ahora definen `serialVersionUID = 1L`.
+
+## Autores
+
+- @emmjruiz
+- @cmrpuntos
