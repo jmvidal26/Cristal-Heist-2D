@@ -41,7 +41,7 @@ public class Cristal implements Colision, Modificador {
     }
 
     public Posicion getPosicion() {
-        return posicion;
+        return posicion == null ? null : posicion.copia();
     }
 
     public void setPosicion(Posicion posicion) {

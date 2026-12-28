@@ -74,6 +74,7 @@ public class MuroDesc extends Estructura {
     public void destruir() {
         hp = 0;
         destruido = true;
+        bonusSoltado = true;
         bloqueaPaso = false;
         bloqueaVision = false;
     }

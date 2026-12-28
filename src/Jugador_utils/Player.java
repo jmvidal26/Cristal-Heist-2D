@@ -101,7 +101,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
     }
 
     public int getCooldown() {
-        return (int) Math.min(Integer.MAX_VALUE, cooldownBaseMs);
+        return getCooldownRestante(System.currentTimeMillis());
     }
 
     public int getCooldownRestante() {
@@ -575,6 +575,7 @@ public abstract class Player implements Movimiento, Controlable, Personaje, Coli
         paralizadoHastaMs = 0L;
         ultimoPasoMs = -10000L;
         limpiarEfectosTemporales();
+        cristalesDerramadosPendientes.clear();
         posicion = spawnPoint == null ? new Posicion(1, 1) : spawnPoint.copia();
         recalcularVelocidad(ahoraMs);
         limpiarEscudosAlMorir();

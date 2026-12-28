@@ -132,12 +132,27 @@ public class ModoSupervivencia implements Victoria {
         if (jugadores == null) {
             return null;
         }
+        Jugador mejor = null;
+        int mejorCristales = -1;
         for (Jugador j : jugadores) {
-            if (j != null) {
-                return j;
+            if (j == null || j.getPlayer() == null) {
+                continue;
+            }
+            int cristales = j.getPlayer().getCristales();
+            if (cristales > mejorCristales) {
+                mejorCristales = cristales;
+                mejor = j;
             }
         }
-        return null;
+        // respaldo: si nadie tiene cristales, se devuelve el primer jugador válido
+        if (mejor == null) {
+            for (Jugador j : jugadores) {
+                if (j != null && j.getPlayer() != null) {
+                    return j;
+                }
+            }
+        }
+        return mejor;
     }
 
     public long getTiempoRestanteMs(long ahoraMs) {

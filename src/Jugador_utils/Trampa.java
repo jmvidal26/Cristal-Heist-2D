@@ -61,7 +61,7 @@ public class Trampa implements Colision {
     }
 
     public Posicion getPosicion() {
-        return posicion;
+        return posicion == null ? null : posicion.copia();
     }
 
     public void setPosicion(Posicion posicion) {
