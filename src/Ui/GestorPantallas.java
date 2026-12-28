@@ -10,10 +10,50 @@ package Ui;
  *
  * @author cmrpuntos
  */
-import Ui.Pantallas.*;
-import javax.swing.*;
-import java.awt.*;
+import Ui.Pantallas.Pantalla;
+import java.awt.CardLayout;
+import java.util.HashMap;
+import java.util.Map;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public class GestorPantallas {
-  //Siguiente
+
+    private final CardLayout layout = new CardLayout();
+    private final JPanel contenedor = new JPanel(layout);
+    private final Map<String, Pantalla> pantallas = new HashMap<>();
+    private String pantallaActual;
+
+    public JPanel getContenedor() {
+        return contenedor;
+    }
+
+    public void registrar(String nombre, Pantalla pantalla) {
+        pantallas.put(nombre, pantalla);
+        contenedor.add(pantalla, nombre);
+    }
+
+    public void irA(String destino) {
+        if (!pantallas.containsKey(destino)) {
+            throw new IllegalArgumentException("Pantalla no registrada: " + destino);
+        }
+
+        if (pantallaActual != null) {
+            pantallas.get(pantallaActual).onExit();
+        }
+
+        layout.show(contenedor, destino);
+        pantallaActual = destino;
+
+        Pantalla nueva = pantallas.get(destino);
+        nueva.onEnter();
+        nueva.requestFocusInWindow();
+
+        contenedor.revalidate();
+        contenedor.repaint();
+    }
+
+    public void irADesdeRed(String destino) {
+        SwingUtilities.invokeLater(() -> irA(destino));
+    }
 }
