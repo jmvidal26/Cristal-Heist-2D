@@ -49,6 +49,6 @@
 
 ## Autores
 
-- @emmjruiz
-- @cmrpuntos
-- @jmvidal26
+| [<img src="https://github.com/emmjruiz.png" width="100px;"/><br /><sub><b>@emmjruiz</b></sub>](https://github.com/emmjruiz) | [<img src="https://github.com/cmrpuntos.png" width="100px;"/><br /><sub><b>@cmrpuntos</b></sub>](https://github.com/cmrpuntos) | [<img src="https://github.com/jmvidal26.png" width="100px;"/><br /><sub><b>@jmvidal26</b></sub>](https://github.com/jmvidal26) |
+| :---: | :---: | :---: |
+
