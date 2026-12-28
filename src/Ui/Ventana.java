@@ -5,9 +5,6 @@
  */
 package Ui;
 
-import javax.swing.*;
-import java.awt.*;
-
 /**
  *
  * Crea la ventana "base" para todo lo que se muestra en pantalla. Se debe instanciar en Main.
@@ -16,10 +13,16 @@ import java.awt.*;
  */
 
 import Ui.Pantallas.PantTitulo;
+import Ui.Pantallas.PantSeleccion;
+import Ui.Pantallas.PantSalaEspera;
+import Ui.Pantallas.PantArena;
+import Ui.Pantallas.PantResultados;
+
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
+
 
 public class Ventana extends JFrame {
     private static final long serialVersionUID = 1L;
@@ -34,10 +37,12 @@ public class Ventana extends JFrame {
         GestorPantallas gestor = new GestorPantallas();
         gestor.getContenedor().setPreferredSize(new Dimension(720, 576));
 
-        // Aquí iremos registrando cada pantalla nueva conforme la crees
         gestor.registrar("TITULO", new PantTitulo(gestor, sesion));
+        gestor.registrar("SELECCION", new PantSeleccion(gestor, sesion));
+        gestor.registrar("SALA_ESPERA", new PantSalaEspera(gestor, sesion));
+        gestor.registrar("ARENA", new PantArena(gestor, sesion));
+        gestor.registrar("RESULTADOS", new PantResultados(gestor, sesion));
 
-        // Si cierran con la X, libera el socket/servidor
         this.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {

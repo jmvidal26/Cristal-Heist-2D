@@ -29,7 +29,7 @@ public class PantTitulo extends Pantalla {
 
         JButton btnJugar = new JButton("Jugar");
         btnJugar.setFont(new Font("SansSerif", Font.BOLD, 18));
-        btnJugar.addActionListener(e -> System.out.println("Listo para ir a SELECCION"));
+        btnJugar.addActionListener(e -> gestor.irA("SELECCION"));
         gbc.gridy = 1;
         add(btnJugar, gbc);
 
