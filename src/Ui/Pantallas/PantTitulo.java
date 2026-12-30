@@ -1,12 +1,14 @@
 package Ui.Pantallas;
 
+/**
+ * La primera pantalla del juego.
+ * 
+ * @author cmrpuntos
+ */
+
 import Ui.GestorPantallas;
 import Ui.SesionPartida;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 
@@ -14,33 +16,27 @@ public class PantTitulo extends Pantalla {
 
     public PantTitulo(GestorPantallas gestor, SesionPartida sesion) {
         super(gestor, sesion);
-        setBackground(new Color(24, 28, 36));
-        setLayout(new GridBagLayout());
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.insets = new Insets(12, 0, 12, 0);
-
-        JLabel titulo = new JLabel("CRYSTAL HEIST 2D");
-        titulo.setForeground(new Color(100, 220, 255));
-        titulo.setFont(new Font("SansSerif", Font.BOLD, 36));
-        gbc.gridy = 0;
-        add(titulo, gbc);
-
-        JButton btnJugar = new JButton("Jugar");
-        btnJugar.setFont(new Font("SansSerif", Font.BOLD, 18));
+        setLayout(null);
+        
+        JButton btnJugar = crearBoton("JUGAR", "boton");
+        btnJugar.setBounds(257, 243+40, 206, 90);
         btnJugar.addActionListener(e -> gestor.irA("SELECCION"));
-        gbc.gridy = 1;
-        add(btnJugar, gbc);
+        add(btnJugar);
 
-        JButton btnSalir = new JButton("Salir");
-        btnSalir.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        btnSalir.addActionListener(e -> {
-            sesion.cerrarRed();
-            System.exit(0);
-        });
-        gbc.gridy = 2;
-        add(btnSalir, gbc);
+        JButton btnConfig = crearBoton("AJUSTES", "boton");
+        btnConfig.setBounds(257, 243+120, 206, 90);
+        btnConfig.addActionListener(e -> gestor.irA(null));
+        add(btnConfig);
+
+        JButton btnSalir = crearBoton("SALIR", "boton");
+        btnSalir.setBounds(257, 243+200, 206, 90);
+        btnSalir.addActionListener(e -> { sesion.cerrarRed(); System.exit(0); });
+        add(btnSalir);
+
+        JLabel fondo = new JLabel(new ImageIcon("src/Ui/Graficos/Gui/fondoTitulo.png"));
+        fondo.setBounds(0, 0, 720, 576);
+        add(fondo);
+
     }
 
     @Override
